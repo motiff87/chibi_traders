@@ -1,0 +1,1988 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>ちびトレーダーズ！</title>
+<link href="https://fonts.googleapis.com/css2?family=Zen+Marugothic:wght@400;700&family=Noto+Sans+JP:wght@400;700;900&family=Oswald:wght@700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #0d0d1a;
+  --surface: #141428;
+  --card-back: #1a2040;
+  --gold: #f5c842;
+  --gold2: #e8a020;
+  --red: #e84060;
+  --green: #30d080;
+  --blue: #4090f0;
+  --yellow: #f5d040;
+  --white: #f0f0f8;
+  --muted: #7070a0;
+  --radius: 10px;
+  --card-w: 62px;
+  --card-h: 88px;
+}
+
+/* 小さい画面（375px幅以下）ではさらに縮小 */
+@media (max-height: 680px) {
+  :root { --card-w: 56px; --card-h: 80px; }
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+
+html, body {
+  width: 100%; height: 100%;
+  background: var(--bg);
+  font-family: 'Noto Sans JP', sans-serif;
+  color: var(--white);
+  overflow: hidden;
+  user-select: none;
+  touch-action: manipulation;
+}
+
+/* ========= SCREENS ========= */
+.screen { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+.screen.hidden { display: none; }
+
+/* ========= STARS BG ========= */
+#stars { position: fixed; inset: 0; overflow: hidden; z-index: 0; pointer-events: none; }
+.star { position: absolute; border-radius: 50%; background: white; animation: twinkle var(--d,3s) infinite alternate; }
+@keyframes twinkle { from{opacity:.1;transform:scale(1)} to{opacity:.9;transform:scale(1.4)} }
+
+/* ========= START SCREEN ========= */
+#start { z-index:10; background: radial-gradient(ellipse at 50% 30%, #1a2a4a 0%, #0d0d1a 70%); }
+.logo-wrap { text-align: center; margin-bottom: 20px; }
+.logo-chibi { font-family: 'Zen Marugothic', sans-serif; font-size: 14px; color: var(--gold); letter-spacing:4px; text-transform:uppercase; opacity:.8; }
+.logo-main {
+  font-family: 'Zen Marugothic', sans-serif;
+  font-size: 42px; font-weight: 700;
+  background: linear-gradient(135deg, var(--gold) 0%, #fff 50%, var(--gold2) 100%);
+  -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+  text-shadow: none;
+  line-height:1.1;
+  animation: logoPulse 3s ease-in-out infinite;
+}
+.logo-sub { font-size: 12px; color: var(--muted); margin-top: 4px; letter-spacing:2px; }
+@keyframes logoPulse { 0%,100%{filter:brightness(1)} 50%{filter:brightness(1.2)} }
+
+.coin-row { display:flex; gap:8px; justify-content:center; margin-bottom:16px; }
+.coin { width:36px;height:36px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:20px;animation:spin3d 4s linear infinite; }
+.coin:nth-child(2){animation-delay:.5s}.coin:nth-child(3){animation-delay:1s}.coin:nth-child(4){animation-delay:1.5s}
+@keyframes spin3d{0%{transform:rotateY(0)}100%{transform:rotateY(360deg)}}
+
+.desc-box {
+  background: rgba(255,255,255,.05); border: 1px solid rgba(255,255,255,.12);
+  border-radius: 16px; padding: 16px 20px; margin: 0 20px 24px; max-width:380px;
+  font-size: 13px; line-height: 1.8; color: #c0c0e0;
+}
+.desc-box b { color: var(--gold); }
+
+.mode-label { font-size: 12px; color: var(--muted); margin-bottom: 10px; letter-spacing:2px; }
+.btn-row { display:flex; gap:12px; }
+.btn-mode {
+  padding: 14px 28px; border: none; border-radius: 50px; cursor: pointer;
+  font-family: 'Zen Marugothic', sans-serif; font-size: 18px; font-weight:700;
+  transition: all .2s; position:relative; overflow:hidden;
+}
+.btn-mode::after{content:'';position:absolute;inset:0;background:white;opacity:0;transition:.2s}
+.btn-mode:active::after{opacity:.15}
+.btn-beginner { background: linear-gradient(135deg, #2060c0, #4090f0); color:#fff; box-shadow:0 4px 20px rgba(64,144,240,.4); }
+.btn-advanced { background: linear-gradient(135deg, #8020c0, #c050f0); color:#fff; box-shadow:0 4px 20px rgba(192,80,240,.4); }
+.btn-mode:hover { transform: translateY(-2px); }
+
+/* ========= ROUND ANNOUNCE ========= */
+#roundAnnounce {
+  position: fixed; inset:0; z-index:200;
+  display:flex; align-items:center; justify-content:center;
+  background: rgba(0,0,0,.85);
+  pointer-events:none;
+}
+#roundAnnounce.hidden{display:none}
+.ra-inner { text-align:center; animation: raAnim .6s cubic-bezier(.17,.67,.3,1.5); }
+.ra-label { font-family:'Oswald',sans-serif; font-size:16px; letter-spacing:8px; color:var(--muted); }
+.ra-num {
+  font-family:'Oswald',sans-serif; font-size:90px; font-weight:700; line-height:1;
+  background: linear-gradient(135deg, var(--gold) 0%, #fff 50%, var(--gold2) 100%);
+  -webkit-background-clip:text; -webkit-text-fill-color:transparent;
+}
+.ra-sub { font-size:14px; color:var(--muted); margin-top:4px; letter-spacing:3px; }
+@keyframes raAnim {
+  0%{opacity:0;transform:scale(.4) translateY(30px)}
+  60%{opacity:1;transform:scale(1.08)}
+  100%{transform:scale(1)}
+}
+
+/* ========= GAME SCREEN ========= */
+#game { z-index:5; flex-direction:column; justify-content:flex-start; padding: 0; overflow:hidden; }
+
+.game-header {
+  width:100%; display:flex; align-items:center; justify-content:space-between;
+  padding: 5px 10px; background: rgba(0,0,0,.3);
+  border-bottom: 1px solid rgba(255,255,255,.08);
+  flex-shrink:0; gap:6px;
+}
+.hdr-round { font-family:'Oswald',sans-serif; font-size:13px; color:var(--gold); white-space:nowrap; }
+.hdr-event {
+  flex:1; text-align:center;
+  font-size:13px; font-weight:700; color:var(--white);
+  font-family:'Zen Marugothic', sans-serif;
+  letter-spacing:0.5px;
+  white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
+}
+.hdr-event .ev-label { font-size:9px; color:var(--muted); font-weight:400; font-family:'Noto Sans JP',sans-serif; display:block; line-height:1; margin-bottom:1px; letter-spacing:0; }
+.hdr-event .ev-name { color:var(--white); }
+.btn-help {
+  background: rgba(255,255,255,.1); border:1px solid rgba(255,255,255,.2);
+  border-radius:50%; width:28px;height:28px; cursor:pointer;
+  display:flex;align-items:center;justify-content:center; font-size:14px;
+  transition: all .2s; flex-shrink:0;
+}
+.btn-help:hover{background:rgba(255,255,255,.2)}
+
+/* CPU AREAS */
+.cpu-row { width:100%; display:flex; justify-content:space-around; padding:2px 6px; flex-shrink:0; }
+.cpu-slot { display:flex;flex-direction:column;align-items:center; gap:1px; flex:1; min-width:0; }
+.cpu-name { font-size:8px; color:var(--muted); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:52px; }
+.cpu-cards { display:flex; gap:2px; }
+.mini-card {
+  width:17px; height:24px; border-radius:3px; background:var(--card-back);
+  border:1px solid rgba(255,255,255,.15); position:relative; overflow:hidden;
+  transition: all .3s;
+}
+.mini-card.revealed { background: #222240; }
+.cpu-score-badge { font-size:8px; color:var(--gold); font-family:'Oswald',sans-serif; }
+
+/* CENTER TABLE */
+.table-area {
+  flex:1; display:flex; flex-direction:column; align-items:center; justify-content:center;
+  position:relative; overflow:hidden; min-height:0;
+}
+.table-felt {
+  width:min(85vw, 220px); height:min(85vw, 220px); border-radius:50%;
+  background: radial-gradient(circle, #1a3a2a 0%, #0d1e18 100%);
+  border: 2px solid rgba(100,200,100,.15);
+  box-shadow: 0 0 30px rgba(30,100,60,.3), inset 0 0 20px rgba(0,0,0,.5);
+  position:relative; display:flex; align-items:center; justify-content:center;
+  flex-direction:column; gap:6px;
+}
+
+.deck-area { display:flex; gap:12px; align-items:center; }
+.deck-stack { position:relative; width:var(--card-w); height:var(--card-h); cursor:pointer; }
+.deck-shadow { position:absolute; top:2px;left:2px; width:var(--card-w);height:var(--card-h); background:rgba(0,0,0,.4); border-radius:var(--radius); }
+.deck-card {
+  position:absolute; width:var(--card-w);height:var(--card-h);
+  background: linear-gradient(135deg, #1a2040, #0d1525);
+  border-radius:var(--radius); border:2px solid rgba(255,255,255,.15);
+  display:flex; align-items:center; justify-content:center;
+  font-size:24px;
+  box-shadow: 0 4px 12px rgba(0,0,0,.5);
+  transition: transform .3s;
+}
+.deck-card:hover{transform:translateY(-3px) scale(1.02)}
+.deck-label { font-size:8px; color:var(--muted); text-align:center; margin-top:3px; }
+.deck-count { position:absolute; top:-7px;right:-7px; background:var(--gold); color:#000; border-radius:50%; width:18px;height:18px; display:flex;align-items:center;justify-content:center; font-size:9px; font-weight:700; }
+
+/* DISCARD AREA */
+.discard-area { display:flex; flex-direction:column; align-items:center; gap:4px; }
+.discard-pile {
+  width:var(--card-w); height:var(--card-h); position:relative;
+  border-radius:var(--radius); border:2px dashed rgba(255,255,255,.2);
+  display:flex; align-items:center; justify-content:center;
+}
+.discard-pile .top-card { position:absolute; inset:0; border-radius:calc(var(--radius) - 2px); }
+.discard-label { font-size:9px; color:var(--muted); }
+
+/* CARDS */
+.asset-card {
+  width:var(--card-w); height:var(--card-h);
+  border-radius: var(--radius);
+  border: 2px solid transparent;
+  display:flex; flex-direction:column; align-items:center; justify-content:space-between;
+  padding: 6px 4px;
+  cursor:pointer; position:relative; overflow:hidden;
+  transition: transform .2s, box-shadow .2s, border-color .2s;
+  box-shadow: 0 3px 10px rgba(0,0,0,.4);
+  flex-shrink: 0;
+  -webkit-tap-highlight-color: rgba(255,255,255,0.15);
+  touch-action: manipulation;
+}
+.asset-card::before {
+  content:''; position:absolute; inset:0;
+  background: linear-gradient(160deg, rgba(255,255,255,.12) 0%, transparent 50%);
+  pointer-events:none;
+}
+.asset-card.red   { background: linear-gradient(160deg,#3a1020,#200818); border-color:rgba(232,64,96,.4); }
+.asset-card.green { background: linear-gradient(160deg,#0e2a1e,#081a12); border-color:rgba(48,208,128,.4); }
+.asset-card.blue  { background: linear-gradient(160deg,#0e1e3a,#081228); border-color:rgba(64,144,240,.4); }
+.asset-card.yellow{ background: linear-gradient(160deg,#2a2208,#1a1604); border-color:rgba(245,208,64,.4); }
+
+.asset-card.selected {
+  transform: translateY(-8px) scale(1.05);
+  box-shadow: 0 10px 24px rgba(0,0,0,.6), 0 0 16px var(--sel-color, var(--gold));
+  border-color: var(--sel-color, var(--gold)) !important;
+  z-index:10;
+}
+.asset-card.red.selected   {--sel-color:var(--red)}
+.asset-card.green.selected {--sel-color:var(--green)}
+.asset-card.blue.selected  {--sel-color:var(--blue)}
+.asset-card.yellow.selected{--sel-color:var(--yellow)}
+
+.card-type { font-size:6px; color:rgba(255,255,255,.5); letter-spacing:0.5px; text-align:center; }
+.card-emoji { font-size:22px; line-height:1; }
+.card-name { font-size:7px; font-weight:700; text-align:center; line-height:1.2; }
+.card-star { position:absolute; top:2px; right:2px; font-size:9px; }
+.card-color-label { font-size:7px; opacity:.6; }
+
+.asset-card.red    .card-name { color:#ff9ab0; }
+.asset-card.green  .card-name { color:#80ffb8; }
+.asset-card.blue   .card-name { color:#90c8ff; }
+.asset-card.yellow .card-name { color:#ffd878; }
+
+/* PLAYER HAND */
+.player-area {
+  width:100%; flex-shrink:0;
+  background: rgba(0,0,0,.3); border-top:1px solid rgba(255,255,255,.08);
+  padding: 4px 8px 6px;
+  touch-action: manipulation;
+}
+.player-header { display:flex; align-items:center; justify-content:space-between; margin-bottom:4px; }
+.player-name { font-family:'Oswald',sans-serif; font-size:13px; color:var(--gold); }
+.player-score { font-size:10px; color:var(--muted); }
+.hand-wrap { display:flex; gap:5px; justify-content:center; align-items:flex-end; min-height:calc(var(--card-h) + 10px); touch-action: manipulation; }
+
+/* ACTION BAR */
+.action-bar {
+  width:100%; display:flex; gap:6px; align-items:center; justify-content:center;
+  padding: 5px 8px; background: rgba(0,0,0,.2); flex-shrink:0;
+  border-top:1px solid rgba(255,255,255,.06);
+}
+.btn-action {
+  flex:1; max-width:140px; padding:8px 6px; border:none; border-radius:8px;
+  font-family:'Zen Marugothic',sans-serif; font-size:12px; font-weight:700;
+  cursor:pointer; transition:all .2s; position:relative; overflow:hidden;
+  touch-action:manipulation;
+}
+.btn-action::after{content:'';position:absolute;inset:0;background:white;opacity:0;transition:.15s}
+.btn-action:active::after{opacity:.2}
+.btn-action:disabled{opacity:.35;cursor:not-allowed}
+.btn-trade { background:linear-gradient(135deg,#205090,#4090f0); color:#fff; box-shadow:0 2px 8px rgba(64,144,240,.3); }
+.btn-skip  { background:rgba(255,255,255,.08); border:1px solid rgba(255,255,255,.15); color:var(--muted); }
+.btn-decide{ background:linear-gradient(135deg,#806000,#f5c842); color:#000; box-shadow:0 2px 8px rgba(245,200,66,.4); }
+.trade-count { font-size:8px; opacity:.7; display:block; margin-top:1px; }
+
+/* ACTION CARDS ROW (advanced) - 非表示 */
+.action-cards-row { display:none; }
+
+/* アクションカード（手札内） */
+.asset-card.action-type {
+  background: linear-gradient(160deg,#1a0a30,#0d0520);
+  border-color: rgba(180,80,240,.5);
+}
+.asset-card.action-type .card-type { color:rgba(200,150,255,.7); }
+.asset-card.action-type .card-name { color:#d8a0ff; }
+.asset-card.action-type.selected {
+  --sel-color:#c050f0;
+  box-shadow: 0 10px 24px rgba(0,0,0,.6), 0 0 20px #c050f0;
+}
+
+/* アクションカード効果モーダル */
+.action-modal {
+  position:fixed; inset:0; z-index:600;
+  background:rgba(0,0,0,.75);
+  display:flex; align-items:center; justify-content:center;
+  padding:20px;
+}
+.action-modal.hidden{display:none}
+.action-modal-box {
+  background:linear-gradient(160deg,#1e0a38,#120420);
+  border:1px solid rgba(180,80,240,.5);
+  border-radius:16px; padding:20px; width:100%; max-width:320px;
+  text-align:center;
+  animation: prIn .35s cubic-bezier(.17,.67,.3,1.4);
+}
+.am-icon  { font-size:36px; margin-bottom:6px; }
+.am-name  { font-family:'Zen Marugothic',sans-serif; font-size:20px; color:#d8a0ff; margin-bottom:8px; }
+.am-desc  { font-size:13px; color:#c0c0e0; line-height:1.7; margin-bottom:16px; }
+.am-btns  { display:flex; gap:10px; justify-content:center; }
+.am-btn-use {
+  padding:10px 28px; border:none; border-radius:50px;
+  background:linear-gradient(135deg,#8020c0,#c050f0); color:#fff;
+  font-family:'Zen Marugothic',sans-serif; font-size:15px; font-weight:700;
+  cursor:pointer; touch-action:manipulation;
+}
+.am-btn-cancel {
+  padding:10px 20px; border:1px solid rgba(255,255,255,.2); border-radius:50px;
+  background:transparent; color:var(--muted);
+  font-family:'Zen Marugothic',sans-serif; font-size:15px;
+  cursor:pointer; touch-action:manipulation;
+}
+
+/* インサイダー情報：カード選択モーダル */
+.insider-modal {
+  position:fixed; inset:0; z-index:650;
+  background:rgba(0,0,0,.85);
+  display:flex; align-items:center; justify-content:center;
+  padding:20px;
+}
+.insider-modal.hidden{display:none}
+.insider-box {
+  background:linear-gradient(160deg,#0a1e30,#050f1a);
+  border:1px solid rgba(64,144,240,.5);
+  border-radius:16px; padding:18px 16px; width:100%; max-width:340px;
+  animation: prIn .35s cubic-bezier(.17,.67,.3,1.4);
+}
+.insider-title {
+  font-family:'Zen Marugothic',sans-serif; font-size:16px;
+  color:#90c8ff; text-align:center; margin-bottom:4px;
+}
+.insider-sub { font-size:11px; color:var(--muted); text-align:center; margin-bottom:14px; }
+.insider-cards { display:flex; gap:8px; justify-content:center; margin-bottom:14px; }
+.insider-card-slot {
+  display:flex; flex-direction:column; align-items:center; gap:4px; cursor:pointer;
+  touch-action:manipulation;
+}
+.insider-card-slot .asset-card {
+  transition: transform .2s, box-shadow .2s, border-color .2s;
+}
+.insider-card-slot .asset-card.ins-selected {
+  transform: translateY(-8px) scale(1.06);
+  box-shadow: 0 10px 24px rgba(0,0,0,.6), 0 0 16px #4090f0;
+  border-color: #4090f0 !important;
+}
+.insider-slot-label { font-size:9px; color:var(--muted); }
+.insider-btns { display:flex; gap:10px; justify-content:center; }
+.insider-btn-ok {
+  padding:9px 28px; border:none; border-radius:50px;
+  background:linear-gradient(135deg,#205090,#4090f0); color:#fff;
+  font-family:'Zen Marugothic',sans-serif; font-size:14px; font-weight:700;
+  cursor:pointer; touch-action:manipulation;
+}
+.insider-btn-cancel {
+  padding:9px 18px; border:1px solid rgba(255,255,255,.2); border-radius:50px;
+  background:transparent; color:var(--muted);
+  font-family:'Zen Marugothic',sans-serif; font-size:14px;
+  cursor:pointer; touch-action:manipulation;
+}
+
+/* PHASE INDICATOR */
+.phase-bar {
+  width:100%; display:flex; justify-content:center; gap:3px;
+  padding:2px 10px; flex-shrink:0;
+}
+.phase-dot {
+  height:3px; border-radius:2px; background:rgba(255,255,255,.15);
+  transition:all .3s; flex:1; max-width:50px;
+}
+.phase-dot.active{background:var(--gold)}
+.phase-dot.done{background:var(--green)}
+
+/* RESULT SCREEN */
+#result { z-index:15; background:rgba(0,0,0,.95); flex-direction:column; gap:0; overflow-y:auto; }
+.result-title { font-family:'Zen Marugothic',sans-serif; font-size:28px; color:var(--gold); text-align:center; margin:20px 0 12px; }
+.result-cards { width:100%; max-width:400px; padding:0 16px; display:flex; flex-direction:column; gap:10px; }
+.result-player {
+  background:rgba(255,255,255,.05); border:1px solid rgba(255,255,255,.1);
+  border-radius:12px; padding:12px 16px; display:flex; align-items:center; gap:12px;
+}
+.result-player.winner{background:rgba(245,200,66,.1);border-color:rgba(245,200,66,.4)}
+.rp-rank { font-family:'Oswald',sans-serif; font-size:30px; color:var(--muted); width:30px; text-align:center; }
+.rp-rank.gold{color:var(--gold)}
+.rp-info { flex:1; }
+.rp-name { font-weight:700; font-size:15px; }
+.rp-detail { font-size:11px; color:var(--muted); }
+.rp-score { font-family:'Oswald',sans-serif; font-size:28px; color:var(--gold); }
+.btn-restart {
+  margin: 20px 0 30px; padding:14px 40px; border:none; border-radius:50px;
+  background:linear-gradient(135deg,var(--gold2),var(--gold)); color:#000;
+  font-family:'Zen Marugothic',sans-serif; font-size:18px; font-weight:700;
+  cursor:pointer; transition:all .2s; box-shadow:0 4px 20px rgba(245,200,66,.4);
+}
+.btn-restart:hover{transform:translateY(-2px)}
+
+/* HELP MODAL */
+#helpModal {
+  position:fixed; inset:0; z-index:300;
+  background:rgba(0,0,0,.9); display:flex; flex-direction:column; align-items:center;
+  overflow-y:auto; padding:20px 16px 40px;
+}
+#helpModal.hidden{display:none}
+.help-header { display:flex; align-items:center; justify-content:space-between; width:100%; max-width:400px; margin-bottom:16px; }
+.help-title { font-family:'Zen Marugothic',sans-serif; font-size:22px; color:var(--gold); }
+.btn-close { background:rgba(255,255,255,.1); border:1px solid rgba(255,255,255,.2); border-radius:50%; width:36px;height:36px; cursor:pointer; font-size:18px; color:var(--white); display:flex;align-items:center;justify-content:center; }
+.help-section { width:100%; max-width:400px; margin-bottom:16px; }
+.help-section h3 { font-size:13px; color:var(--gold); letter-spacing:2px; margin-bottom:8px; border-bottom:1px solid rgba(255,255,255,.1); padding-bottom:4px; }
+.help-section p { font-size:12px; color:#c0c0e0; line-height:1.8; }
+.help-table { width:100%; border-collapse:collapse; font-size:11px; }
+.help-table th { color:var(--muted); font-weight:400; padding:3px 6px; text-align:left; border-bottom:1px solid rgba(255,255,255,.08); }
+.help-table td { padding:3px 6px; border-bottom:1px solid rgba(255,255,255,.05); color:#c0c0e0; }
+.tag-r{color:var(--red)}.tag-g{color:var(--green)}.tag-b{color:var(--blue)}.tag-y{color:var(--yellow)}
+
+/* EVENT BANNER */
+.event-banner {
+  position:fixed; top:60px; left:50%; transform:translateX(-50%);
+  background:rgba(20,20,40,.95); border:1px solid rgba(255,255,255,.2);
+  border-radius:12px; padding:10px 20px; z-index:100;
+  font-size:14px; font-weight:700; text-align:center;
+  animation: bannerIn .5s ease; pointer-events:none;
+}
+.event-banner.fadeout{animation:bannerOut .5s ease forwards}
+@keyframes bannerIn{from{opacity:0;transform:translateX(-50%) translateY(-20px)}to{opacity:1;transform:translateX(-50%) translateY(0)}}
+@keyframes bannerOut{from{opacity:1}to{opacity:0;transform:translateX(-50%) translateY(-10px)}}
+
+/* FLYING CARD ANIMATION */
+.fly-card {
+  position:fixed; border-radius:var(--radius); z-index:150; pointer-events:none;
+  animation: flyAnim var(--dur,.5s) ease forwards;
+}
+@keyframes flyAnim{
+  0%{opacity:1;transform:scale(1)}
+  50%{opacity:.8;transform:scale(.9) rotate(var(--rot,5deg))}
+  100%{opacity:0;transform:scale(.3) rotate(var(--rot,5deg)) translateY(var(--ty,-80px))}
+}
+
+/* TOAST */
+.toast {
+  position:fixed; bottom:180px; left:50%; transform:translateX(-50%);
+  background:rgba(30,30,60,.95); border:1px solid rgba(255,255,255,.15);
+  border-radius:20px; padding:8px 20px; font-size:12px; color:var(--white);
+  z-index:200; animation: toastIn .3s ease, toastOut .3s ease 2s forwards;
+  pointer-events:none; white-space:nowrap;
+}
+@keyframes toastIn{from{opacity:0;transform:translateX(-50%) translateY(20px)}to{opacity:1;transform:translateX(-50%) translateY(0)}}
+@keyframes toastOut{from{opacity:1}to{opacity:0}}
+
+/* SCORE POPUP */
+.score-pop {
+  position:fixed; font-family:'Oswald',sans-serif; font-size:24px; color:var(--gold);
+  z-index:160; pointer-events:none; font-weight:700;
+  animation: scorePop 1.2s ease forwards;
+  text-shadow: 0 2px 8px rgba(0,0,0,.8);
+}
+@keyframes scorePop{
+  0%{opacity:0;transform:translateY(0) scale(.5)}
+  30%{opacity:1;transform:translateY(-20px) scale(1.2)}
+  70%{opacity:1;transform:translateY(-40px) scale(1)}
+  100%{opacity:0;transform:translateY(-60px) scale(.8)}
+}
+
+/* PORTFOLIO RESULT */
+.portfolio-result {
+  position:fixed; bottom:200px; left:50%; transform:translateX(-50%);
+  background:rgba(20,20,40,.98); border:1px solid var(--gold);
+  border-radius:16px; padding:14px 24px; z-index:250;
+  text-align:center; min-width:240px;
+  animation: prIn .4s cubic-bezier(.17,.67,.3,1.4);
+}
+@keyframes prIn{from{opacity:0;transform:translateX(-50%) scale(.7)}to{opacity:1;transform:translateX(-50%) scale(1)}}
+.pr-role { font-family:'Zen Marugothic',sans-serif; font-size:18px; color:var(--gold); }
+.pr-score { font-family:'Oswald',sans-serif; font-size:36px; color:var(--white); }
+.pr-breakdown { font-size:11px; color:var(--muted); margin-top:4px; }
+.pr-btn { margin-top:12px; padding:8px 24px; background:var(--gold); color:#000; border:none; border-radius:50px; font-family:'Zen Marugothic',sans-serif; font-size:14px; cursor:pointer; }
+
+/* ROUND SUMMARY */
+.round-summary {
+  position:fixed; inset:0; z-index:500;
+  background:#0a0a18;
+  display:flex; flex-direction:column; align-items:center;
+  overflow-y:auto; -webkit-overflow-scrolling:touch;
+  padding:16px 14px 40px;
+}
+.round-summary.hidden{ display:none; }
+.rs-header { text-align:center; margin-bottom:16px; }
+.rs-round-badge {
+  display:inline-block; font-family:'Oswald',sans-serif; font-size:12px;
+  letter-spacing:4px; color:var(--muted); margin-bottom:4px;
+}
+.rs-title { font-family:'Zen Marugothic',sans-serif; font-size:22px; color:var(--gold); }
+.rs-event-tag {
+  font-size:11px; color:var(--muted); margin-top:4px;
+}
+
+/* tab: ラウンド / 累計 */
+.rs-tabs { display:flex; gap:0; border:1px solid rgba(255,255,255,.12); border-radius:8px; overflow:hidden; margin-bottom:14px; width:100%; max-width:360px; }
+.rs-tab {
+  flex:1; padding:7px 0; text-align:center; font-size:12px; font-weight:700;
+  cursor:pointer; color:var(--muted); background:transparent; border:none;
+  transition: background .2s, color .2s;
+}
+.rs-tab.active { background:rgba(245,200,66,.15); color:var(--gold); }
+
+.rs-rows { width:100%; max-width:360px; display:flex; flex-direction:column; gap:8px; }
+
+.rs-row {
+  border-radius:12px; padding:12px 14px;
+  display:flex; align-items:center; gap:10px;
+  border:1px solid rgba(255,255,255,.08);
+  background:rgba(255,255,255,.04);
+  position:relative; overflow:hidden;
+  transition: transform .2s;
+}
+.rs-row.is-player {
+  border-color:rgba(245,200,66,.4);
+  background:rgba(245,200,66,.07);
+}
+.rs-row.is-player::before {
+  content:'YOU'; position:absolute; top:6px; right:10px;
+  font-size:8px; letter-spacing:2px; color:var(--gold); opacity:.5;
+  font-family:'Oswald',sans-serif;
+}
+.rs-row.rank1 { border-color:rgba(245,200,66,.5); background:rgba(245,200,66,.1); }
+
+.rs-rank-num {
+  font-family:'Oswald',sans-serif; font-size:28px; min-width:32px;
+  text-align:center; line-height:1;
+}
+.rs-rank-num.r1{color:#ffd700}.rs-rank-num.r2{color:#c0c0c0}.rs-rank-num.r3{color:#cd7f32}.rs-rank-num.r4{color:var(--muted)}
+
+.rs-info { flex:1; min-width:0; }
+.rs-name { font-size:13px; font-weight:700; margin-bottom:2px; }
+.rs-role { font-size:10px; color:var(--muted); }
+.rs-hand { display:flex; gap:3px; margin-top:5px; flex-wrap:wrap; }
+.rs-mini-card {
+  padding:2px 5px; border-radius:4px; font-size:9px; font-weight:700;
+  display:flex; align-items:center; gap:2px;
+}
+.rs-mini-card.red    { background:rgba(232,64,96,.25);  color:#ff9ab0; }
+.rs-mini-card.green  { background:rgba(48,208,128,.25); color:#80ffb8; }
+.rs-mini-card.blue   { background:rgba(64,144,240,.25); color:#90c8ff; }
+.rs-mini-card.yellow { background:rgba(245,208,64,.25); color:#ffd878; }
+
+.rs-scores { text-align:right; flex-shrink:0; }
+.rs-round-pts {
+  font-family:'Oswald',sans-serif; font-size:24px; color:var(--gold); line-height:1;
+}
+.rs-round-pts.positive::before { content:'+'; }
+.rs-total-pts { font-size:10px; color:var(--muted); margin-top:2px; }
+.rs-breakdown { font-size:9px; color:rgba(255,255,255,.3); }
+
+/* cumulative rank bar */
+.rs-total-rank-wrap {
+  width:100%; max-width:360px; margin-top:4px;
+  background:rgba(255,255,255,.04); border:1px solid rgba(255,255,255,.08);
+  border-radius:10px; padding:10px 14px;
+}
+.rs-total-rank-title { font-size:10px; color:var(--muted); margin-bottom:8px; letter-spacing:1px; }
+.rs-bar-row { display:flex; align-items:center; gap:6px; margin-bottom:5px; }
+.rs-bar-name { font-size:10px; width:48px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.rs-bar-track { flex:1; height:6px; background:rgba(255,255,255,.1); border-radius:3px; overflow:hidden; }
+.rs-bar-fill { height:100%; border-radius:3px; transition:width .6s ease; }
+.rs-bar-val { font-family:'Oswald',sans-serif; font-size:11px; color:var(--gold); min-width:30px; text-align:right; }
+
+.btn-next-round {
+  padding:13px 40px; border:none; border-radius:50px;
+  background:linear-gradient(135deg,var(--gold2),var(--gold)); color:#000;
+  font-family:'Zen Marugothic',sans-serif; font-size:16px; font-weight:700;
+  cursor:pointer; margin-top:16px; box-shadow:0 4px 16px rgba(245,200,66,.3);
+  touch-action:manipulation;
+}
+
+/* color indicators */
+.ci-red   {background:var(--red);color:#fff}
+.ci-green {background:var(--green);color:#000}
+.ci-blue  {background:var(--blue);color:#fff}
+.ci-yellow{background:var(--yellow);color:#000}
+.color-dot{width:10px;height:10px;border-radius:50%;display:inline-block;margin-right:4px}
+
+/* ========= SCOREBOARD PANEL ========= */
+#scorePanel {
+  width:100%; flex-shrink:0;
+  background: rgba(0,0,0,.35);
+  border-top: 1px solid rgba(255,255,255,.07);
+  border-bottom: 1px solid rgba(255,255,255,.07);
+  overflow:hidden;
+  transition: max-height .35s ease;
+  max-height: 24px;
+}
+#scorePanel.expanded { max-height: 180px; }
+
+.sp-toggle {
+  width:100%; display:flex; align-items:center; justify-content:space-between;
+  padding: 4px 10px; cursor:pointer; gap:6px;
+}
+.sp-toggle-left { display:flex; align-items:center; gap:6px; font-size:10px; color:var(--muted); }
+.sp-event-chip {
+  font-size:10px; font-weight:700; padding:1px 7px; border-radius:10px;
+  background:rgba(255,255,255,.1); color:var(--white);
+  transition: background .3s, color .3s;
+}
+.sp-event-chip.boom      { background:rgba(245,200,66,.25); color:#ffd878; }
+.sp-event-chip.recession { background:rgba(64,144,240,.25);  color:#90c8ff; }
+.sp-event-chip.panic     { background:rgba(232,64,96,.2);    color:#ff9ab0; }
+.sp-event-chip.theme     { background:rgba(80,220,140,.2);   color:#80ffb8; }
+
+.sp-preview { display:flex; gap:8px; align-items:center; flex:1; overflow:hidden; }
+.sp-mini-score { display:flex; align-items:center; gap:3px; font-size:10px; white-space:nowrap; }
+.sms-dot { width:7px;height:7px;border-radius:50%;flex-shrink:0; }
+.sms-dot.red    { background:var(--red); }
+.sms-dot.green  { background:var(--green); }
+.sms-dot.blue   { background:var(--blue); }
+.sms-dot.yellow { background:var(--yellow); }
+.sms-val { font-family:'Oswald',sans-serif; font-size:11px; }
+.sms-val.pos { color:var(--green); }
+.sms-val.neg { color:var(--red); }
+
+.sp-arrow { font-size:10px; color:var(--muted); transition:transform .3s; flex-shrink:0; }
+#scorePanel.expanded .sp-arrow { transform:rotate(180deg); }
+
+.sp-body {
+  padding: 6px 10px 10px;
+  display:grid; grid-template-columns:1fr 1fr; gap:8px;
+}
+.sp-col { display:flex; flex-direction:column; gap:4px; }
+.sp-col-title {
+  font-size:9px; letter-spacing:1.5px; color:var(--muted);
+  text-transform:uppercase; padding-bottom:3px;
+  border-bottom:1px solid rgba(255,255,255,.08);
+  margin-bottom:2px;
+}
+.sp-row {
+  display:flex; align-items:center; justify-content:space-between;
+  font-size:10px; gap:4px;
+}
+.sp-role-name { color:#c0c0e0; flex:1; }
+.sp-role-pts {
+  font-family:'Oswald',sans-serif; font-size:12px; color:var(--gold);
+  min-width:28px; text-align:right;
+}
+.sp-color-row { display:flex; align-items:center; gap:5px; }
+.sp-color-dot { width:9px;height:9px;border-radius:50%;flex-shrink:0; }
+.sp-color-dot.red    { background:var(--red); }
+.sp-color-dot.green  { background:var(--green); }
+.sp-color-dot.blue   { background:var(--blue); }
+.sp-color-dot.yellow { background:var(--yellow); }
+.sp-color-name { font-size:10px; color:#c0c0e0; flex:1; }
+.sp-color-pts {
+  font-family:'Oswald',sans-serif; font-size:12px; min-width:28px; text-align:right;
+  transition: color .4s;
+}
+.sp-color-pts.pos { color:var(--green); }
+.sp-color-pts.neg { color:var(--red); }
+.sp-color-pts.zero { color:var(--muted); }
+
+.sp-rank-bar {
+  grid-column:1/-1; display:flex; align-items:center; gap:4px;
+  font-size:9px; color:var(--muted); margin-top:2px;
+}
+.sp-rank-label { letter-spacing:1px; white-space:nowrap; }
+.sp-rank-items { display:flex; gap:3px; align-items:center; flex-wrap:wrap; }
+.sp-rank-item { display:flex; align-items:center; gap:2px; }
+.sp-rank-arrow { color:var(--muted); font-size:8px; }
+.sp-divider { color:rgba(255,255,255,.15); }
+</style>
+</head>
+<body>
+
+<div id="stars"></div>
+
+<!-- START SCREEN -->
+<div class="screen" id="start">
+  <div class="logo-wrap">
+    <div class="logo-chibi">🎴 Card Game</div>
+    <div class="logo-main">ちびトレーダーズ！</div>
+    <div class="logo-sub">CHIBI TRADERS</div>
+  </div>
+  <div class="coin-row">
+    <div class="coin" style="background:linear-gradient(135deg,#e84060,#a02040)">📈</div>
+    <div class="coin" style="background:linear-gradient(135deg,#30d080,#108040)">🌿</div>
+    <div class="coin" style="background:linear-gradient(135deg,#4090f0,#2050a0)">🛡️</div>
+    <div class="coin" style="background:linear-gradient(135deg,#f5d040,#a08010)">💰</div>
+  </div>
+  <div class="desc-box">
+    <b>資産カード</b>を組み合わせて<b>役（ポートフォリオ）</b>を作ろう！<br>
+    毎ラウンドの<b>イベント</b>（好景気・景気悪化・恐慌）によって<br>
+    有利な戦略が変わる、金融教育カードゲームです。<br><br>
+    <b>遊び方</b>：手札4枚を持ち、1回につき最大4枚を交換（3回まで可）しながら<br>
+    役を揃えて得点を競おう！3ラウンド・合計点で勝負！
+  </div>
+  <div class="mode-label">— モードを選んでスタート —</div>
+  <div class="btn-row">
+    <button class="btn-mode btn-beginner" onclick="startGame('beginner')">⭐ 初級</button>
+    <button class="btn-mode btn-advanced" onclick="startGame('advanced')">🚀 上級</button>
+  </div>
+</div>
+
+<!-- GAME SCREEN -->
+<div class="screen hidden" id="game">
+  <div class="game-header">
+    <div class="hdr-round" id="hdrRound">ROUND 1 / 3</div>
+    <div class="hdr-event" id="hdrEvent"><span class="ev-label">現在のイベント</span><span class="ev-name" id="eventName">—</span></div>
+    <button class="btn-help" onclick="showHelp()" title="ルールブック">📖</button>
+  </div>
+
+  <div class="phase-bar">
+    <div class="phase-dot" id="ph0"></div>
+    <div class="phase-dot" id="ph1"></div>
+    <div class="phase-dot" id="ph2"></div>
+    <div class="phase-dot" id="ph3"></div>
+  </div>
+
+  <!-- SCORE PANEL -->
+  <div id="scorePanel">
+    <div class="sp-toggle" onclick="toggleScorePanel()">
+      <div class="sp-toggle-left">
+        <span>得点表</span>
+        <span class="sp-event-chip" id="spEventChip">—</span>
+      </div>
+      <div class="sp-preview" id="spPreview"></div>
+      <span class="sp-arrow">▼</span>
+    </div>
+    <div class="sp-body" id="spBody" onclick="event.stopPropagation()"></div>
+  </div>
+
+  <!-- CPU top -->
+  <div class="cpu-row" id="cpuTop">
+    <div class="cpu-slot" id="cpu1slot">
+      <div class="cpu-name">CPU 1</div>
+      <div class="cpu-cards" id="cpu1cards"></div>
+      <div class="cpu-score-badge" id="cpu1score">計0点</div>
+    </div>
+  </div>
+
+  <!-- CPU sides -->
+  <div style="width:100%;display:flex;justify-content:space-between;padding:0 6px;flex-shrink:0">
+    <div class="cpu-slot" id="cpu2slot">
+      <div class="cpu-name">CPU 2</div>
+      <div class="cpu-cards" id="cpu2cards"></div>
+      <div class="cpu-score-badge" id="cpu2score">計0点</div>
+    </div>
+    <!-- Center table -->
+    <div class="table-area" style="flex:1;min-height:120px">
+      <div class="table-felt" id="felt">
+        <div class="deck-area">
+          <div style="display:flex;flex-direction:column;align-items:center">
+            <div class="deck-stack" id="deckStack" onclick="drawFromDeck()" ontouchend="(function(e){e.preventDefault();drawFromDeck();})(event)">
+              <div class="deck-shadow"></div>
+              <div class="deck-card" id="deckCard">🂠</div>
+              <div class="deck-count" id="deckCount">40</div>
+            </div>
+            <div class="deck-label">山札</div>
+          </div>
+          <div style="display:flex;flex-direction:column;align-items:center">
+            <div class="discard-pile" id="discardPile">
+              <div style="font-size:24px;color:var(--muted)" id="discardEmpty">捨</div>
+            </div>
+            <div class="deck-label">捨て札</div>
+          </div>
+        </div>
+        <div id="eventIcon" style="font-size:28px;margin-top:4px">🎴</div>
+      </div>
+    </div>
+    <div class="cpu-slot" id="cpu3slot">
+      <div class="cpu-name">CPU 3</div>
+      <div class="cpu-cards" id="cpu3cards"></div>
+      <div class="cpu-score-badge" id="cpu3score">計0点</div>
+    </div>
+  </div>
+
+  <!-- Action cards (advanced) -->
+  <div class="action-cards-row hidden" id="actionCardsRow"></div>
+
+  <!-- Player hand -->
+  <div class="player-area">
+    <div class="player-header">
+      <div class="player-name">あなた 🎮</div>
+      <div class="player-score">合計: <span id="playerTotalScore" style="color:var(--gold);font-family:Oswald,sans-serif">0</span>点</div>
+    </div>
+    <div class="hand-wrap" id="playerHand"></div>
+  </div>
+
+  <!-- Action bar -->
+  <div class="action-bar" id="actionBar">
+    <button class="btn-action btn-skip" id="btnSkip" onclick="skipTrade()">パス</button>
+    <button class="btn-action btn-trade" id="btnTrade" onclick="confirmTrade()" disabled>
+      交換する
+      <span class="trade-count" id="tradeCountLabel">残り3回</span>
+    </button>
+    <button class="btn-action btn-decide" id="btnDecide" onclick="openShowdown()" disabled>
+      公開！
+    </button>
+  </div>
+</div>
+
+<!-- INSIDER MODAL -->
+<div class="insider-modal hidden" id="insiderModal">
+  <div class="insider-box">
+    <div class="insider-title">👀 インサイダー情報</div>
+    <div class="insider-sub">山札の上3枚から1枚選んで手札に加えられます</div>
+    <div class="insider-cards" id="insiderCards"></div>
+    <div class="insider-btns">
+      <button class="insider-btn-cancel" onclick="closeInsiderModal()">キャンセル</button>
+      <button class="insider-btn-ok" id="insiderBtnOk" onclick="confirmInsider()" disabled>このカードを取る</button>
+    </div>
+  </div>
+</div>
+
+<!-- ACTION CARD MODAL -->
+<div class="action-modal hidden" id="actionModal">
+  <div class="action-modal-box">
+    <div class="am-icon" id="amIcon">⚡</div>
+    <div class="am-name" id="amName">カード名</div>
+    <div class="am-desc" id="amDesc">効果説明</div>
+    <div class="am-btns">
+      <button class="am-btn-cancel" onclick="closeActionModal()">キャンセル</button>
+      <button class="am-btn-use" id="amBtnUse" onclick="executeActionCard()">使用する</button>
+    </div>
+  </div>
+</div>
+
+<!-- ROUND ANNOUNCE -->
+<div id="roundAnnounce" class="hidden">
+  <div class="ra-inner">
+    <div class="ra-label">ROUND</div>
+    <div class="ra-num" id="raNum">1</div>
+    <div class="ra-sub" id="raSub">スタート！</div>
+  </div>
+</div>
+
+<!-- ROUND SUMMARY -->
+<div class="round-summary hidden" id="roundSummary">
+  <div class="rs-header">
+    <div class="rs-round-badge" id="rsBadge">ROUND 1 / 3</div>
+    <div class="rs-title">ラウンド結果</div>
+    <div class="rs-event-tag" id="rsEventTag"></div>
+  </div>
+  <div class="rs-tabs">
+    <button class="rs-tab active" id="rsTabRound" onclick="switchRsTab('round')">このラウンド</button>
+    <button class="rs-tab" id="rsTabTotal" onclick="switchRsTab('total')">累計順位</button>
+  </div>
+  <div class="rs-rows" id="rsSummaryRows"></div>
+  <div class="rs-total-rank-wrap" id="rsTotalBar"></div>
+  <button class="btn-next-round" id="btnNextRound" onclick="nextRound()">次のラウンドへ ▶</button>
+</div>
+
+<!-- RESULT SCREEN -->
+<div class="screen hidden" id="result">
+  <div class="result-title">🏆 最終結果 🏆</div>
+  <div class="result-cards" id="resultCards"></div>
+  <button class="btn-restart" onclick="backToStart()">タイトルに戻る</button>
+</div>
+
+<!-- HELP MODAL -->
+<div id="helpModal" class="hidden">
+  <div class="help-header">
+    <div class="help-title">📖 ルールブック</div>
+    <button class="btn-close" onclick="hideHelp()">✕</button>
+  </div>
+
+  <div class="help-section">
+    <h3>🎯 基本ルール</h3>
+    <p>手札4枚で役を作り、イベントに合わせて得点を稼ごう。<br>
+    トレードフェーズでは1回につき最大4枚まで選んで山札と交換できる（1ラウンドに最大3回）。<br>
+    交換しない場合は「パス」で公開へ。3ラウンドの合計点が最も高いプレイヤーが勝利！</p>
+  </div>
+
+  <div class="help-section">
+    <h3>🃏 資産カードの種類</h3>
+    <table class="help-table">
+      <tr><th>色</th><th>分類</th><th>特徴</th></tr>
+      <tr><td><span class="tag-r">🔴赤</span></td><td>グロース株</td><td>高リスク・高リターン</td></tr>
+      <tr><td><span class="tag-g">🟢緑</span></td><td>シクリカル株</td><td>景気敏感</td></tr>
+      <tr><td><span class="tag-b">🔵青</span></td><td>ディフェンシブ株</td><td>安定・高配当</td></tr>
+      <tr><td><span class="tag-y">🟡黄</span></td><td>安全資産</td><td>低リスク</td></tr>
+    </table>
+    <p style="margin-top:6px">⭐マーク付きカード：赤1枚、緑3枚、青5枚</p>
+  </div>
+
+  <div class="help-section">
+    <h3>🏆 役（ポートフォリオ）</h3>
+    <table class="help-table">
+      <tr><th>役名</th><th>条件</th></tr>
+      <tr><td>スーパー集中投資</td><td>全て同色</td></tr>
+      <tr><td>分散マスター</td><td>全て異なる色</td></tr>
+      <tr><td>配当貴族</td><td>⭐カード4枚</td></tr>
+      <tr><td>トリプルコンボ</td><td>同色3枚</td></tr>
+      <tr><td>コンビネーション</td><td>2枚+2枚の異色ペア</td></tr>
+      <tr><td>ダブルコンボ</td><td>同色2枚</td></tr>
+    </table>
+  </div>
+
+  <div class="help-section">
+    <h3>🌍 イベント別スコア</h3>
+    <p style="margin-bottom:6px"><b>☀ 好景気</b></p>
+    <table class="help-table">
+      <tr><th>役</th><th>点</th><th>色ボーナス</th></tr>
+      <tr><td>集中投資</td><td>40</td><td rowspan="6" style="vertical-align:top;padding-top:3px"><span class="tag-r">赤+7</span><br><span class="tag-g">緑+9</span><br><span class="tag-b">青+4</span><br><span class="tag-y">黄+1</span></td></tr>
+      <tr><td>分散</td><td>30</td></tr>
+      <tr><td>配当</td><td>25</td></tr>
+      <tr><td>コンビ</td><td>18</td></tr>
+      <tr><td>トリプル</td><td>12</td></tr>
+      <tr><td>ダブル</td><td>6</td></tr>
+    </table>
+    <p style="margin:8px 0 6px"><b>☔ 景気悪化</b></p>
+    <table class="help-table">
+      <tr><th>役</th><th>点</th><th>色ボーナス</th></tr>
+      <tr><td>分散</td><td>35</td><td rowspan="6" style="vertical-align:top;padding-top:3px"><span class="tag-r">赤-8</span><br><span class="tag-g">緑-4</span><br><span class="tag-b">青+9</span><br><span class="tag-y">黄+5</span></td></tr>
+      <tr><td>配当</td><td>30</td></tr>
+      <tr><td>コンビ</td><td>22</td></tr>
+      <tr><td>トリプル</td><td>15</td></tr>
+      <tr><td>ダブル</td><td>8</td></tr>
+      <tr><td>集中</td><td>5</td></tr>
+    </table>
+    <p style="margin:8px 0 6px"><b>🌪 恐慌</b></p>
+    <table class="help-table">
+      <tr><th>役</th><th>点</th><th>色ボーナス</th></tr>
+      <tr><td>分散</td><td>25</td><td rowspan="6" style="vertical-align:top;padding-top:3px"><span class="tag-r">赤-15</span><br><span class="tag-g">緑-8</span><br><span class="tag-b">青+2</span><br><span class="tag-y">黄+10</span></td></tr>
+      <tr><td>配当</td><td>20</td></tr>
+      <tr><td>コンビ</td><td>12</td></tr>
+      <tr><td>トリプル</td><td>6</td></tr>
+      <tr><td>ダブル</td><td>3</td></tr>
+      <tr><td>集中</td><td>0</td></tr>
+    </table>
+  </div>
+
+  <div class="help-section" id="helpAdvanced" style="display:none">
+    <h3>⚡ 上級：アクションカード</h3>
+    <table class="help-table">
+      <tr><th>カード名</th><th>効果</th></tr>
+      <tr><td>追加トレード</td><td>もう1回交換できる</td></tr>
+      <tr><td>市場調査</td><td>CPUと手札1枚交換</td></tr>
+      <tr><td>インサイダー情報</td><td>山札上3枚から1枚選んで手札に加える</td></tr>
+      <tr><td>増税</td><td>自分の色スコア -2</td></tr>
+      <tr><td>市場ショック</td><td>CPU全員が1枚交換される</td></tr>
+    </table>
+    <h3 style="margin-top:10px">🎯 上級：テーマ投資イベント</h3>
+    <p style="font-size:11px;color:var(--muted);margin-bottom:6px">役・色スコアは好景気に準拠。企業ボーナスが追加加算されます。</p>
+    <table class="help-table">
+      <tr><th>イベント</th><th>企業ボーナス</th></tr>
+      <tr><td>🤖 AIブーム</td><td>AI企業+2、半導体+2、電力+1、建設+1</td></tr>
+      <tr><td>🏗 インフラ投資</td><td>建設+2、鉄鋼+1、機械+1、電力+1</td></tr>
+      <tr><td>🌿 脱炭素</td><td>EV+2、電力+2、資源+1</td></tr>
+      <tr><td>💻 デジタル社会</td><td>IT+2、通信+1、半導体+2</td></tr>
+    </table>
+    <p style="font-size:10px;color:var(--muted);margin-top:6px">上級イベントカード構成：好景気×2、景気悪化×2、恐慌×1、テーマ×4（計9枚）</p>
+  </div>
+</div>
+
+<script>
+// ===================== CONSTANTS =====================
+const TOTAL_ROUNDS = 3;
+const MAX_TRADES = 3;    // 交換は1ラウンドに最大3回
+const MAX_SWAP_CARDS = 4; // 1回で最大4枚まで交換可能
+const EVENTS = [
+  { name:'☀ 好景気',   icon:'☀️',  key:'boom' },
+  { name:'☔ 景気悪化', icon:'☔',   key:'recession' },
+  { name:'🌪 恐慌',    icon:'🌪️', key:'panic' },
+];
+
+// 上級イベントプール：好景気×2、景気悪化×2、恐慌×1、テーマ×4 = 計9枚
+// ランダム1枚を毎ラウンド選ぶ
+const THEME_EVENTS = [
+  {
+    name:'🤖 AIブーム', icon:'🤖', key:'theme',
+    desc:'AI・半導体・電力・建設が躍進',
+    cardBonus:{ 'AI企業':2, '半導体企業':2, '電力会社':1, '建設会社':1 }
+  },
+  {
+    name:'🏗 インフラ投資', icon:'🏗️', key:'theme',
+    desc:'公共投資拡大。建設・鉄鋼・機械・電力が伸びる',
+    cardBonus:{ '建設会社':2, '鉄鋼メーカー':1, '機械メーカー':1, '電力会社':1 }
+  },
+  {
+    name:'🌿 脱炭素', icon:'🌿', key:'theme',
+    desc:'クリーンエネルギー拡大。EV・電力・資源が注目',
+    cardBonus:{ 'EVメーカー':2, '電力会社':2, '資源会社':1 }
+  },
+  {
+    name:'💻 デジタル社会', icon:'💻', key:'theme',
+    desc:'ITとデータが経済の中心。IT・通信・半導体が強い',
+    cardBonus:{ 'ITプラットフォーム':2, '通信会社':1, '半導体企業':2 }
+  },
+];
+
+const ADVANCED_EVENT_POOL = [
+  ...Array(2).fill(null).map(()=>({...EVENTS[0]})),   // 好景気×2
+  ...Array(2).fill(null).map(()=>({...EVENTS[1]})),   // 景気悪化×2
+  {...EVENTS[2]},                                       // 恐慌×1
+  ...THEME_EVENTS,                                      // テーマ×4
+];
+
+const ROLE_SCORES = {
+  boom:      { super_focus:40, scatter:30, dividend:25, combo2:18, triple:12, double:6 },
+  recession: { scatter:35, dividend:30, combo2:22, triple:15, double:8, super_focus:5 },
+  panic:     { scatter:25, dividend:20, combo2:12, triple:6, double:3, super_focus:0 },
+  theme:     { super_focus:40, scatter:30, dividend:25, combo2:18, triple:12, double:6 }, // 好景気準拠
+};
+const COLOR_SCORES = {
+  boom:      { red:7, green:9, blue:4, yellow:1 },
+  recession: { red:-8, green:-4, blue:9, yellow:5 },
+  panic:     { red:-15, green:-8, blue:2, yellow:10 },
+  theme:     { red:7, green:9, blue:4, yellow:1 },     // 好景気準拠
+};
+
+const CARD_DATA = {
+  red: [
+    {name:'AI企業',      emoji:'🤖', star:false, count:2},
+    {name:'半導体企業',  emoji:'💾', star:false, count:2},
+    {name:'ITプラットフォーム', emoji:'📱', star:false, count:2},
+    {name:'ゲーム会社',  emoji:'🎮', star:false, count:1},
+    {name:'EVメーカー',  emoji:'🚗', star:false, count:1},
+    {name:'宇宙ビジネス',emoji:'🚀', star:false, count:1},
+    {name:'バイオ企業',  emoji:'🧬', star:true,  count:1},
+  ],
+  green: [
+    {name:'自動車メーカー', emoji:'🚙', star:false, count:2},
+    {name:'建設会社',       emoji:'🏗️', star:false, count:2},
+    {name:'鉄鋼メーカー',  emoji:'⚙️', star:false, count:1},
+    {name:'機械メーカー',  emoji:'🔧', star:false, count:1},
+    {name:'資源会社',       emoji:'⛏️', star:true,  count:1},
+    {name:'海運会社',       emoji:'🚢', star:true,  count:1},
+    {name:'化学メーカー',  emoji:'🧪', star:false, count:1},
+    {name:'総合商社',       emoji:'🏢', star:true,  count:1},
+  ],
+  blue: [
+    {name:'食品メーカー',  emoji:'🍱', star:true,  count:2},
+    {name:'電力会社',      emoji:'⚡', star:true,  count:2},
+    {name:'医薬品会社',    emoji:'💊', star:true,  count:2},
+    {name:'通信会社',      emoji:'📡', star:true,  count:1},
+    {name:'鉄道会社',      emoji:'🚆', star:false, count:1},
+    {name:'ガス会社',      emoji:'🔥', star:true,  count:1},
+    {name:'スーパー',      emoji:'🛒', star:false, count:1},
+  ],
+  yellow: [
+    {name:'預金', emoji:'🏦', star:false, count:4},
+    {name:'国債', emoji:'📜', star:false, count:3},
+    {name:'金',   emoji:'🥇', star:false, count:3},
+  ]
+};
+
+const ACTION_CARDS = [
+  {id:'extra_trade',name:'追加トレード',icon:'🔄',desc:'もう1回交換できる'},
+  {id:'market_survey',name:'市場調査',icon:'🔍',desc:'CPUと手札1枚交換'},
+  {id:'insider',name:'インサイダー情報',icon:'👀',desc:'山札上3枚を見て1枚交換'},
+  {id:'tax',name:'増税',icon:'📋',desc:'自分の色スコア -2'},
+  {id:'market_shock',name:'市場ショック',icon:'💥',desc:'CPU全員が1枚を交換される'},
+];
+
+// ===================== STATE =====================
+let G = {};
+
+function initGame(mode) {
+  G = {
+    mode, round:1, phase:0,
+    event:null,
+    deck:[], discardPile:[],
+    players:[
+      {name:'あなた',isHuman:true,hand:[],totalScore:0,tradeCount:0,actionUsed:false},
+      {name:'CPU 1',isHuman:false,hand:[],totalScore:0,tradeCount:0},
+      {name:'CPU 2',isHuman:false,hand:[],totalScore:0,tradeCount:0},
+      {name:'CPU 3',isHuman:false,hand:[],totalScore:0,tradeCount:0},
+    ],
+    selectedCards: new Set(),
+    pendingDraw:null,
+    actionCards: mode==='advanced' ? shuffleArr([...ACTION_CARDS]) : [],
+    playerActionCards: mode==='advanced' ? [] : [],
+    taxApplied:false,
+  };
+}
+
+// ===================== STARS =====================
+function makeStars() {
+  const c = document.getElementById('stars');
+  for(let i=0;i<60;i++){
+    const s=document.createElement('div');
+    s.className='star';
+    const sz=Math.random()*2+1;
+    s.style.cssText=`width:${sz}px;height:${sz}px;left:${Math.random()*100}%;top:${Math.random()*100}%;--d:${(Math.random()*4+2).toFixed(1)}s;animation-delay:${(Math.random()*4).toFixed(1)}s`;
+    c.appendChild(s);
+  }
+}
+
+// ===================== DECK =====================
+function buildDeck() {
+  const deck=[];
+  ['red','green','blue','yellow'].forEach(color=>{
+    CARD_DATA[color].forEach((cd,i)=>{
+      const n = cd.count || 1;
+      for(let k=0;k<n;k++){
+        deck.push({id:`${color}_${i}_${k}`,color,name:cd.name,emoji:cd.emoji,star:cd.star});
+      }
+    });
+  });
+  return shuffleArr(deck);
+}
+function shuffleArr(a){const b=[...a];for(let i=b.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[b[i],b[j]]=[b[j],b[i]];}return b;}
+
+// ===================== START =====================
+function startGame(mode) {
+  initGame(mode);
+  show('game');
+  if(mode==='advanced'){
+    document.getElementById('helpAdvanced').style.display='';
+    document.getElementById('actionCardsRow').classList.remove('hidden');
+  }
+  startRound();
+}
+
+function startRound() {
+  // Build fresh deck each round
+  G.deck = buildDeck();
+  G.discardPile = [];
+
+  // Deal event
+  const evPool = G.mode==='advanced' ? ADVANCED_EVENT_POOL : EVENTS;
+  G.event = evPool[Math.floor(Math.random()*evPool.length)];
+  const evNameEl = document.getElementById('eventName');
+  evNameEl.textContent = G.event.name;
+  // Color event name by type
+  const evColors = {boom:'#ffd878', recession:'#90c8ff', panic:'#ff9ab0', theme:'#80ffb8'};
+  evNameEl.style.color = evColors[G.event.key] || 'var(--white)';
+  document.getElementById('eventIcon').textContent = G.event.icon;
+  document.getElementById('hdrRound').textContent = `ROUND ${G.round} / ${TOTAL_ROUNDS}`;
+
+  // 全プレイヤーにCPUは4枚ずつ配る
+  [1,2,3].forEach(pi=>{ G.players[pi].hand=[]; G.players[pi].tradeCount=0; });
+  for(let i=0;i<4;i++) [1,2,3].forEach(pi=>G.players[pi].hand.push(G.deck.pop()));
+
+  // プレイヤーへの配布
+  G.players[0].hand=[];
+  G.players[0].tradeCount=0;
+  G.players[0].actionUsed=false;
+  if(G.mode==='advanced'){
+    // 上級：アクションカード2枚 ＋ 資産カード2枚 = 計4枚
+    const picked = shuffleArr([...ACTION_CARDS]).slice(0,2);
+    picked.forEach(ac=>{
+      G.players[0].hand.push({
+        id:`action_${ac.id}_${G.round}`,
+        cardType:'action',
+        actionId: ac.id,
+        name: ac.name,
+        emoji: ac.icon,
+        desc: ac.desc,
+        color:'purple', star:false
+      });
+    });
+    for(let i=0;i<2;i++) G.players[0].hand.push(G.deck.pop());
+    G.taxApplied=false;
+  } else {
+    // 初級：資産カード4枚
+    for(let i=0;i<4;i++) G.players[0].hand.push(G.deck.pop());
+  }
+
+  G.selectedCards=new Set(); G.pendingDraw=null;
+  G.phase=0;
+
+  showRoundAnnounce(G.round, ()=>{
+    showEventBanner();
+    setPhase(1);   // フェーズを先にセットしてからUIを更新
+    updateUI();
+  });
+}
+
+function showRoundAnnounce(num, cb) {
+  const el=document.getElementById('roundAnnounce');
+  document.getElementById('raNum').textContent=num;
+  document.getElementById('raSub').textContent = num===1?'スタート！':`ラウンド${num}開始！`;
+  el.classList.remove('hidden');
+  setTimeout(()=>{
+    el.classList.add('hidden');
+    if(cb)cb();
+  },1800);
+}
+
+function showEventBanner(){
+  updateScorePanel();
+  // Auto-expand panel so players see the scores
+  if(!scorePanelOpen){ scorePanelOpen=true; document.getElementById('scorePanel').classList.add('expanded'); }
+  const b=document.createElement('div');
+  b.className='event-banner';
+  b.innerHTML=`${G.event.icon} <b>${G.event.name}</b> 発生！`;
+  document.body.appendChild(b);
+  setTimeout(()=>{b.classList.add('fadeout');setTimeout(()=>b.remove(),500);},2200);
+}
+
+// ===================== PHASES =====================
+// phase 0=init, 1=trade, 2=showdown, 3=result
+function setPhase(p){
+  G.phase=p;
+  [0,1,2,3].forEach(i=>{ const d=document.getElementById('ph'+i); d.className='phase-dot'; if(i<p)d.classList.add('done'); if(i===p-1)d.classList.add('active'); });
+  if(p===1){
+    enableTradeUI(true);
+    renderPlayerHand(); // フェーズ1でタッチハンドラを付け直す
+    setTimeout(cpuTrades, 600);
+  } else if(p===2){
+    enableTradeUI(false);
+    document.getElementById('btnDecide').disabled=false;
+    renderPlayerHand(); // フェーズ2でタッチハンドラを外す
+  }
+}
+
+function enableTradeUI(on){
+  document.getElementById('btnSkip').disabled=!on;
+  document.getElementById('btnTrade').disabled=true; // enabled only when card selected
+  document.getElementById('btnDecide').disabled=true;
+  updateTradeLabel();
+}
+
+function updateTradeLabel(){
+  const p=G.players[0];
+  const rem=MAX_TRADES - p.tradeCount;
+  const sel=G.selectedCards.size;
+  if(rem<=0){
+    document.getElementById('tradeCountLabel').textContent='交換回数終了';
+  } else if(sel>0){
+    document.getElementById('tradeCountLabel').textContent=`${sel}枚選択中 / 残り${rem}回`;
+  } else {
+    document.getElementById('tradeCountLabel').textContent=`最大${MAX_SWAP_CARDS}枚 / 残り${rem}回`;
+  }
+}
+
+// ===================== CPU AI =====================
+function cpuTrades(){
+  [1,2,3].forEach((pi,idx)=>{
+    setTimeout(()=>{
+      const p=G.players[pi];
+      // スコアの低いカードを最大4枚まで一括交換
+      const scored=p.hand.map((c,i)=>({i,v:COLOR_SCORES[G.event.key]?.[c.color]||0}));
+      scored.sort((a,b)=>a.v-b.v);
+      const swapCount=Math.floor(Math.random()*3)+1; // 1〜3枚
+      const toSwap=scored.slice(0,Math.min(swapCount,MAX_SWAP_CARDS)).map(x=>x.i).sort((a,b)=>b-a);
+      toSwap.forEach(i=>{
+        if(G.deck.length===0)return;
+        G.discardPile.push(p.hand.splice(i,1)[0]);
+      });
+      [...toSwap].reverse().forEach(i=>{
+        if(G.deck.length>0) p.hand.splice(i,0,G.deck.pop());
+      });
+      p.tradeCount=MAX_TRADES;
+      updateCpuDisplay(pi);
+      updateDeckDisplay();
+    },idx*300);
+  });
+}
+
+// ===================== PLAYER ACTIONS =====================
+function selectCard(idx){
+  if(G.phase!==1)return;
+  const card = G.players[0].hand[idx];
+  if(!card) return;
+
+  // アクションカード：使用済みでなければ「使う」モーダル、使用済みなら交換選択へ
+  if(card.cardType==='action'){
+    if(!G.players[0].actionUsed){
+      // 未使用 → 使用モーダルを開く
+      selectActionCard(idx);
+      return;
+    }
+    // 使用済み → 交換対象として通常選択できる（下に続く）
+  }
+
+  const p=G.players[0];
+  if(p.tradeCount>=MAX_TRADES && G.selectedCards.size===0){
+    showToast('交換は3回までです'); return;
+  }
+  if(G.selectedCards.has(idx)){
+    G.selectedCards.delete(idx);
+  } else {
+    if(G.selectedCards.size>=MAX_SWAP_CARDS){
+      showToast(`1回の交換は最大${MAX_SWAP_CARDS}枚までです`);
+      return;
+    }
+    G.selectedCards.add(idx);
+  }
+  renderPlayerHand();
+  updateTradeLabel();
+  document.getElementById('btnTrade').disabled = G.selectedCards.size===0;
+}
+
+function drawFromDeck(){
+  if(G.phase!==1)return;
+  if(G.selectedCards.size===0){ showToast('捨てるカードを選んでください'); return; }
+  if(G.players[0].tradeCount>=MAX_TRADES){ showToast('交換は3回までです'); return; }
+  if(G.deck.length===0){ showToast('山札が空です'); return; }
+  performTrade();
+}
+
+function confirmTrade(){
+  if(G.selectedCards.size===0)return;
+  if(G.players[0].tradeCount>=MAX_TRADES){ showToast('交換は3回までです'); return; }
+  if(G.deck.length===0){ showToast('山札が空です'); return; }
+  performTrade();
+}
+
+function performTrade(){
+  const p=G.players[0];
+  const idxs=[...G.selectedCards].sort((a,b)=>b-a);
+  const discarded=[];
+  idxs.forEach(idx=>{ discarded.push(p.hand.splice(idx,1)[0]); });
+  discarded.forEach(c=>G.discardPile.push(c));
+  [...G.selectedCards].sort((a,b)=>a-b).forEach(idx=>{
+    const drawn=G.deck.pop();
+    if(drawn) p.hand.splice(idx,0,drawn);
+  });
+  discarded.forEach(c=>animateTrade(c));
+  p.tradeCount++;           // 1回の交換として1カウント
+  G.selectedCards.clear();
+  updateUI();
+  updateTradeLabel();
+  document.getElementById('btnTrade').disabled=true;
+  if(p.tradeCount>=MAX_TRADES){
+    setPhase(2);            // 3回使い切ったら公開フェーズへ
+  }
+}
+
+function skipTrade(){
+  setPhase(2);
+}
+
+function animateTrade(card){
+  const felt=document.getElementById('felt');
+  const fr=felt.getBoundingClientRect();
+  const fc=document.createElement('div');
+  fc.className='fly-card asset-card '+card.color;
+  fc.style.cssText=`left:${fr.left+fr.width/2-36}px;top:${fr.top}px;width:72px;height:104px;--rot:${Math.random()*20-10}deg;--ty:-60px;--dur:.5s`;
+  fc.innerHTML=`<span style="font-size:20px">${card.emoji}</span>`;
+  document.body.appendChild(fc);
+  setTimeout(()=>fc.remove(),600);
+  updateDeckDisplay();
+}
+
+function openShowdown(){
+  // Calculate and show result
+  const p=G.players[0];
+  const {role,roleScore,colorScore,total}=calcScore(p.hand,G.event.key,G.taxApplied);
+  showPortfolioResult(role,roleScore,colorScore,total,()=>{
+    p.totalScore+=total;
+    [1,2,3].forEach(pi=>{
+      const cp=G.players[pi];
+      const res=calcScore(cp.hand,G.event.key,false);
+      cp.totalScore+=res.total;
+    });
+    document.getElementById('playerTotalScore').textContent=p.totalScore;
+    updateCpuScores();
+    setTimeout(showRoundSummary,400);
+  });
+}
+
+// ===================== SCORING =====================
+function calcScore(hand,eventKey,taxApplied){
+  // アクションカードを除外して評価
+  const assetHand = hand.filter(c=>c.cardType!=='action');
+  const colors=assetHand.map(c=>c.color);
+  const stars=hand.filter(c=>c.star).length;
+  const colorCounts={red:0,green:0,blue:0,yellow:0};
+  colors.forEach(c=>colorCounts[c]++);
+  const uniq=[...new Set(colors)];
+  const maxSame=Math.max(...Object.values(colorCounts));
+
+  let role='';
+  const rs=ROLE_SCORES[eventKey]||ROLE_SCORES.boom;
+  let roleScore=0;
+
+  if(maxSame===4){role='スーパー集中投資';roleScore=rs.super_focus;}
+  else if(uniq.length===4){role='分散マスター';roleScore=rs.scatter;}
+  else if(stars>=4){role='配当貴族';roleScore=rs.dividend;}
+  else if(maxSame===3){role='トリプルコンボ';roleScore=rs.triple;}
+  else {
+    const pairs=Object.values(colorCounts).filter(v=>v>=2).length;
+    if(pairs>=2){role='コンビネーション';roleScore=rs.combo2;}
+    else if(pairs===1){role='ダブルコンボ';roleScore=rs.double;}
+    else{role='役なし';roleScore=0;}
+  }
+
+  const cs=COLOR_SCORES[eventKey]||COLOR_SCORES.boom;
+  let colorScore=0;
+  colors.forEach(c=>colorScore+=cs[c]||0);
+  if(taxApplied)colorScore-=2;
+
+  // 企業ボーナス（テーマイベント時、カード名に応じて加算）
+  let themeBonus=0;
+  if(G.event && G.event.cardBonus){
+    assetHand.forEach(card=>{
+      themeBonus += G.event.cardBonus[card.name] || 0;
+    });
+  }
+
+  const total=roleScore+colorScore+themeBonus;
+  return{role,roleScore,colorScore,themeBonus,total};
+}
+
+// ===================== PORTFOLIO RESULT POPUP =====================
+let _showdownCb = null;
+
+function showPortfolioResult(role,roleScore,colorScore,total,cb){
+  _showdownCb = cb;
+  const el=document.createElement('div');
+  el.className='portfolio-result';
+  el.id='portfolioResultEl';
+  el.innerHTML=`
+    <div style="font-size:11px;color:var(--muted);margin-bottom:4px">あなたの役</div>
+    <div class="pr-role">🏆 ${role}</div>
+    <div class="pr-score">${total}点</div>
+    <div class="pr-breakdown">役スコア ${roleScore}点 ＋ 色ボーナス ${colorScore}点</div>
+    <button class="pr-btn" onclick="confirmShowdown()">確認</button>
+  `;
+  document.body.appendChild(el);
+  renderPlayerHand(true);
+}
+
+function confirmShowdown(){
+  const el=document.getElementById('portfolioResultEl');
+  if(el) el.remove();
+  if(_showdownCb){ _showdownCb(); _showdownCb=null; }
+}
+
+// ===================== ROUND SUMMARY =====================
+let _rsTab = 'round'; // 'round' | 'total'
+let _rsData = [];     // [{name,isPlayer,role,hand,roleScore,colorScore,roundScore,total}]
+
+function showRoundSummary(){
+  _rsTab = 'round';
+  document.getElementById('rsBadge').textContent = `ROUND ${G.round} / ${TOTAL_ROUNDS}`;
+  document.getElementById('rsEventTag').textContent = G.event.name;
+  document.getElementById('rsTabRound').classList.add('active');
+  document.getElementById('rsTabTotal').classList.remove('active');
+
+  // 全プレイヤーのスコアを計算
+  _rsData = G.players.map((p,i)=>{
+    const res = calcScore(p.hand, G.event.key, i===0 && G.taxApplied);
+    return {
+      name: p.name, isPlayer: p.isHuman,
+      role: res.role, hand: [...p.hand],
+      roleScore: res.roleScore, colorScore: res.colorScore,
+      themeBonus: res.themeBonus||0,
+      roundScore: res.total, total: p.totalScore
+    };
+  });
+
+  renderRsSummary();
+  renderRsTotalBar();
+  document.getElementById('btnNextRound').textContent =
+    G.round >= TOTAL_ROUNDS ? '最終結果を見る 🏆' : `次のラウンドへ ▶`;
+  document.getElementById('roundSummary').classList.remove('hidden');
+}
+
+function switchRsTab(tab){
+  _rsTab = tab;
+  document.getElementById('rsTabRound').classList.toggle('active', tab==='round');
+  document.getElementById('rsTabTotal').classList.toggle('active', tab==='total');
+  renderRsSummary();
+}
+
+function renderRsSummary(){
+  const rows = document.getElementById('rsSummaryRows');
+  rows.innerHTML = '';
+  const rankKey = _rsTab === 'round' ? 'roundScore' : 'total';
+  const sorted = [..._rsData].sort((a,b) => b[rankKey] - a[rankKey]);
+  const rankLabels = ['🥇','🥈','🥉','4'];
+  const rankClasses = ['r1','r2','r3','r4'];
+
+  sorted.forEach((r, rank)=>{
+    const isTop = rank === 0;
+    const div = document.createElement('div');
+    div.className = `rs-row${r.isPlayer?' is-player':''}${isTop?' rank1':''}`;
+
+    // 手札カードのミニ表示
+    const handHtml = r.hand.map(c=>
+      `<div class="rs-mini-card ${c.color}">${c.emoji}${c.star?'⭐':''}</div>`
+    ).join('');
+
+    // スコア内訳
+    const breakdown = _rsTab==='round'
+      ? `役${r.roleScore} ＋ 色${r.colorScore}${r.themeBonus?` ＋ テーマ${r.themeBonus}`:''}`
+      : `このR +${r.roundScore}`;
+
+    const pts = _rsTab==='round' ? r.roundScore : r.total;
+
+    div.innerHTML = `
+      <div class="rs-rank-num ${rankClasses[rank]}">${rankLabels[rank]}</div>
+      <div class="rs-info">
+        <div class="rs-name">${r.name}</div>
+        <div class="rs-role">${r.role}</div>
+        <div class="rs-hand">${handHtml}</div>
+      </div>
+      <div class="rs-scores">
+        <div class="rs-round-pts positive">${pts}</div>
+        <div class="rs-total-pts">累計 ${r.total}点</div>
+        <div class="rs-breakdown">${breakdown}</div>
+      </div>
+    `;
+    rows.appendChild(div);
+  });
+}
+
+function renderRsTotalBar(){
+  const wrap = document.getElementById('rsTotalBar');
+  const sorted = [..._rsData].sort((a,b)=>b.total-a.total);
+  const maxTotal = Math.max(...sorted.map(r=>r.total), 1);
+  const barColors = ['#ffd700','#c0c0c0','#cd7f32','#7070a0'];
+
+  wrap.innerHTML = `<div class="rs-total-rank-title">📊 累計スコア</div>` +
+    sorted.map((r,i)=>`
+      <div class="rs-bar-row">
+        <div class="rs-bar-name" style="color:${r.isPlayer?'var(--gold)':'inherit'}">${r.name}</div>
+        <div class="rs-bar-track">
+          <div class="rs-bar-fill" style="width:${Math.max(4,r.total/maxTotal*100)}%;background:${barColors[i]}"></div>
+        </div>
+        <div class="rs-bar-val">${r.total}</div>
+      </div>
+    `).join('');
+}
+
+function nextRound(){
+  document.getElementById('roundSummary').classList.add('hidden');
+  if(G.round>=TOTAL_ROUNDS){
+    showFinalResult();
+  } else {
+    G.round++;
+    startRound();
+  }
+}
+
+// ===================== FINAL RESULT =====================
+function showFinalResult(){
+  const sorted=[...G.players].sort((a,b)=>b.totalScore-a.totalScore);
+  const rc=document.getElementById('resultCards');
+  rc.innerHTML='';
+  sorted.forEach((p,i)=>{
+    const d=document.createElement('div');
+    d.className='result-player'+(i===0?' winner':'');
+    d.innerHTML=`
+      <div class="rp-rank ${i===0?'gold':''}">${['🥇','🥈','🥉','4'][i]}</div>
+      <div class="rp-info">
+        <div class="rp-name">${p.name}${i===0&&p.isHuman?' 🎉':''}</div>
+        <div class="rp-detail">${i===0?'🏆 優勝！':'おつかれさま'}</div>
+      </div>
+      <div class="rp-score">${p.totalScore}<span style="font-size:12px">点</span></div>
+    `;
+    rc.appendChild(d);
+  });
+  show('result');
+}
+
+// ===================== ACTION CARDS (ADVANCED) =====================
+let _pendingActionHandIdx = null;
+let _insiderCards = [];      // 山札上位3枚
+let _insiderSelected = null; // 選択したインデックス（_insiderCards内）
+let _insiderHandIdx = null;  // 使用したアクションカードの手札インデックス
+
+function selectActionCard(handIdx){
+  if(G.phase!==1) return;
+  const p = G.players[0];
+  const card = p.hand[handIdx];
+  if(!card || card.cardType !== 'action') return;
+
+  // 1ラウンド1回制限
+  if(p.actionUsed){
+    showToast('アクションカードは1ラウンドに1回のみです');
+    return;
+  }
+
+  _pendingActionHandIdx = handIdx;
+  document.getElementById('amIcon').textContent = card.emoji;
+  document.getElementById('amName').textContent  = card.name;
+  document.getElementById('amDesc').textContent  = card.desc;
+  document.getElementById('actionModal').classList.remove('hidden');
+}
+
+function closeActionModal(){
+  document.getElementById('actionModal').classList.add('hidden');
+  _pendingActionHandIdx = null;
+}
+
+function executeActionCard(){
+  document.getElementById('actionModal').classList.add('hidden');
+  if(_pendingActionHandIdx === null) return;
+  const handIdx = _pendingActionHandIdx;
+  _pendingActionHandIdx = null;
+
+  const p = G.players[0];
+  const card = p.hand[handIdx];
+  if(!card) return;
+
+  const id = card.actionId;
+
+  // インサイダー情報は専用UIへ分岐（カードはまだ除去しない）
+  if(id === 'insider'){
+    openInsiderModal(handIdx);
+    return;
+  }
+
+  // 他のアクション：カードを除去してから効果実行
+  p.hand.splice(handIdx, 1);
+  G.discardPile.push(card);
+  p.actionUsed = true;
+
+  if(id==='extra_trade'){
+    p.tradeCount = Math.max(0, p.tradeCount - 1);
+    showToast('💫 追加トレード！もう1回交換できます');
+    if(G.phase===2) setPhase(1);
+  } else if(id==='market_survey'){
+    const cpu = G.players[1+Math.floor(Math.random()*3)];
+    const assetIdxs = p.hand.map((c,i)=>i).filter(i=>p.hand[i].cardType!=='action');
+    if(cpu.hand.length>0 && assetIdxs.length>0){
+      const pi = assetIdxs[Math.floor(Math.random()*assetIdxs.length)];
+      const ci = Math.floor(Math.random()*cpu.hand.length);
+      [p.hand[pi], cpu.hand[ci]] = [cpu.hand[ci], p.hand[pi]];
+      showToast(`🔍 市場調査！${cpu.name}とカードを交換！`);
+    }
+    updateCpuDisplay(1);updateCpuDisplay(2);updateCpuDisplay(3);
+  } else if(id==='tax'){
+    G.taxApplied = true;
+    showToast('📋 増税：色スコア -2 適用');
+  } else if(id==='market_shock'){
+    [1,2,3].forEach(pi=>{
+      const cp=G.players[pi];
+      if(G.deck.length>0 && cp.hand.length>0){
+        G.discardPile.push(cp.hand.splice(Math.floor(Math.random()*cp.hand.length),1)[0]);
+        cp.hand.push(G.deck.pop());
+      }
+    });
+    showToast('💥 市場ショック！CPU全員のカードを1枚交換！');
+    updateCpuDisplay(1);updateCpuDisplay(2);updateCpuDisplay(3);
+  }
+
+  // 手札を4枚に補充
+  replenishHand();
+  G.selectedCards.clear();
+  updateUI();
+}
+
+// インサイダー情報：山札上3枚を表示して選ばせる
+function openInsiderModal(handIdx){
+  const n = Math.min(3, G.deck.length);
+  if(n === 0){ showToast('山札が空です'); return; }
+  _insiderCards = G.deck.slice(-n).reverse(); // 上から順（末尾が山札トップ）
+  _insiderSelected = null;
+  _insiderHandIdx = handIdx;
+
+  const wrap = document.getElementById('insiderCards');
+  wrap.innerHTML = '';
+  _insiderCards.forEach((card, i)=>{
+    const slot = document.createElement('div');
+    slot.className = 'insider-card-slot';
+
+    const div = document.createElement('div');
+    div.className = `asset-card ${card.color}`;
+    div.innerHTML = `
+      <div class="card-type" style="font-size:6px">${colorLabel(card.color)}</div>
+      <div style="font-size:20px">${card.emoji}</div>
+      <div class="card-name" style="font-size:7px">${card.name}</div>
+      ${card.star?'<div class="card-star">⭐</div>':''}
+    `;
+
+    let touchMoved=false;
+    div.addEventListener('touchstart',()=>{touchMoved=false;},{passive:true});
+    div.addEventListener('touchmove',()=>{touchMoved=true;},{passive:true});
+    div.addEventListener('touchend',(e)=>{
+      if(touchMoved)return;
+      e.preventDefault();
+      selectInsiderCard(i);
+    });
+    div.addEventListener('click',()=>selectInsiderCard(i));
+
+    slot.appendChild(div);
+    slot.appendChild(Object.assign(document.createElement('div'),{className:'insider-slot-label',textContent:`${i+1}枚目`}));
+    wrap.appendChild(slot);
+  });
+
+  document.getElementById('insiderBtnOk').disabled = true;
+  document.getElementById('insiderModal').classList.remove('hidden');
+}
+
+function selectInsiderCard(i){
+  _insiderSelected = i;
+  // ビジュアル更新
+  document.querySelectorAll('#insiderCards .asset-card').forEach((el,idx)=>{
+    el.classList.toggle('ins-selected', idx===i);
+  });
+  document.getElementById('insiderBtnOk').disabled = false;
+}
+
+function closeInsiderModal(){
+  document.getElementById('insiderModal').classList.add('hidden');
+  _insiderCards = [];
+  _insiderSelected = null;
+  _insiderHandIdx = null;
+}
+
+function confirmInsider(){
+  if(_insiderSelected === null) return;
+  document.getElementById('insiderModal').classList.add('hidden');
+
+  const p = G.players[0];
+  const handIdx = _insiderHandIdx;
+  const chosen = _insiderCards[_insiderSelected];
+
+  // アクションカードを除去
+  p.hand.splice(handIdx, 1);
+  G.discardPile.push(p.hand); // 捨て札へ
+  p.actionUsed = true;
+
+  // 選んだカードを山札から実際に取り出す
+  // 山札末尾から_insiderSelected番目のカードを取り出す
+  const deckIdx = G.deck.length - 1 - _insiderSelected;
+  if(deckIdx >= 0){
+    G.deck.splice(deckIdx, 1);
+  }
+  // 残り2枚は山札に戻す（すでにそのまま）
+  p.hand.push(chosen);
+
+  showToast(`👀 「${chosen.emoji}${chosen.name}」を手札に加えました！`);
+
+  // 手札4枚に補充（アクション除去分）
+  replenishHand();
+  G.selectedCards.clear();
+  closeInsiderModal();
+  updateUI();
+}
+
+function replenishHand(){
+  const p = G.players[0];
+  const total = p.hand.length;
+  if(total < 4 && G.deck.length > 0){
+    p.hand.push(G.deck.pop());
+  }
+}
+
+function renderActionCards(){ /* 旧ロウは非表示のため何もしない */ }
+
+// ===================== RENDER =====================
+function updateUI(){
+  renderPlayerHand();
+  updateDeckDisplay();
+  updateCpuDisplay(1);updateCpuDisplay(2);updateCpuDisplay(3);
+  updateCpuScores();
+  updateTradeLabel();
+  document.getElementById('playerTotalScore').textContent=G.players[0].totalScore;
+}
+
+function renderPlayerHand(revealed=false){
+  const wrap=document.getElementById('playerHand');
+  wrap.innerHTML='';
+  G.players[0].hand.forEach((card,i)=>{
+    const isAction = card.cardType==='action';
+    const actionUsed = isAction && G.players[0].actionUsed;
+    const div=document.createElement('div');
+    div.className=`asset-card ${isAction?'action-type':card.color}${G.selectedCards.has(i)?' selected':''}`;
+    if(actionUsed) div.style.opacity='0.55';
+    if(isAction){
+      div.innerHTML=`
+        <div class="card-type">⚡アクション</div>
+        <div class="card-emoji">${card.emoji}</div>
+        <div class="card-name">${card.name}</div>
+        ${actionUsed?'<div style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:8px;color:#d8a0ff;background:rgba(0,0,0,.6);border-radius:10px;padding:2px">使用済み<br>（交換可）</div>':''}
+      `;
+    } else {
+      div.innerHTML=`
+        <div class="card-type">${colorLabel(card.color)}</div>
+        <div class="card-emoji">${card.emoji}</div>
+        <div class="card-name">${card.name}</div>
+        ${card.star?'<div class="card-star">⭐</div>':''}
+      `;
+    }
+    if(G.phase===1){
+      div.style.cursor='pointer';
+      let touchMoved=false;
+      div.addEventListener('touchstart',()=>{ touchMoved=false; },{passive:true});
+      div.addEventListener('touchmove',()=>{ touchMoved=true; },{passive:true});
+      div.addEventListener('touchend',(e)=>{
+        if(touchMoved)return;
+        e.preventDefault();
+        e.stopPropagation();
+        selectCard(i);
+      });
+      div.addEventListener('click',(e)=>{
+        e.stopPropagation();
+        selectCard(i);
+      });
+    }
+    wrap.appendChild(div);
+  });
+}
+
+function colorLabel(c){const m={red:'🔴グロース',green:'🟢シクリカル',blue:'🔵ディフェンシブ',yellow:'🟡安全資産'};return m[c]||c;}
+
+function updateDeckDisplay(){
+  document.getElementById('deckCount').textContent=G.deck.length;
+  const dp=document.getElementById('discardPile');
+  dp.innerHTML='';
+  if(G.discardPile.length>0){
+    const top=G.discardPile[G.discardPile.length-1];
+    const d=document.createElement('div');
+    d.className=`top-card asset-card ${top.color}`;
+    d.style.cssText='width:100%;height:100%;padding:6px 4px;display:flex;flex-direction:column;align-items:center;justify-content:space-between';
+    d.innerHTML=`<div class="card-type" style="font-size:6px">${colorLabel(top.color)}</div><div style="font-size:22px">${top.emoji}</div><div class="card-name" style="font-size:7px">${top.name}</div>${top.star?'<div style="position:absolute;top:2px;right:2px;font-size:8px">⭐</div>':''}`;
+    dp.appendChild(d);
+  } else {
+    dp.innerHTML='<div style="font-size:20px;color:var(--muted)">捨</div>';
+  }
+}
+
+function updateCpuDisplay(pi){
+  const p=G.players[pi];
+  const wrap=document.getElementById(`cpu${pi}cards`);
+  if(!wrap)return;
+  wrap.innerHTML='';
+  p.hand.forEach(()=>{
+    const d=document.createElement('div');
+    d.className='mini-card';
+    d.innerHTML='<div style="font-size:8px;color:rgba(255,255,255,.3);text-align:center;margin-top:8px">🂠</div>';
+    wrap.appendChild(d);
+  });
+}
+
+function updateCpuScores(){
+  [1,2,3].forEach(pi=>{
+    const el=document.getElementById(`cpu${pi}score`);
+    if(el)el.textContent=`計${G.players[pi].totalScore}点`;
+  });
+}
+
+function renderActionCards(){
+  if(G.mode!=='advanced')return;
+  const row=document.getElementById('actionCardsRow');
+  row.innerHTML='';
+  G.playerActionCards.forEach(ac=>{
+    const btn=document.createElement('button');
+    btn.className='action-card-btn';
+    btn.disabled=G.players[0].actionUsed||G.phase!==1;
+    btn.innerHTML=`${ac.icon} ${ac.name}`;
+    btn.title=ac.desc;
+    btn.onclick=()=>useActionCard(ac.id);
+    row.appendChild(btn);
+  });
+}
+
+// ===================== UTILS =====================
+function show(id){
+  document.querySelectorAll('.screen').forEach(s=>{
+    s.classList.toggle('hidden',s.id!==id);
+  });
+}
+
+function showHelp(){document.getElementById('helpModal').classList.remove('hidden');}
+function hideHelp(){document.getElementById('helpModal').classList.add('hidden');}
+
+function showToast(msg){
+  document.querySelectorAll('.toast').forEach(t=>t.remove());
+  const t=document.createElement('div');
+  t.className='toast'; t.textContent=msg;
+  document.body.appendChild(t);
+  setTimeout(()=>t.remove(),2500);
+}
+
+function backToStart(){
+  show('start');
+  document.getElementById('actionCardsRow').classList.add('hidden');
+  document.getElementById('helpAdvanced').style.display='none';
+}
+
+// ===================== SCORE PANEL =====================
+const ROLE_ORDER = [
+  {key:'super_focus', label:'集中投資', cond:'同色4枚'},
+  {key:'scatter',     label:'分散マスター', cond:'全4色'},
+  {key:'dividend',    label:'配当貴族', cond:'⭐×4'},
+  {key:'combo2',      label:'コンビネーション', cond:'2色ペア'},
+  {key:'triple',      label:'トリプルコンボ', cond:'同色3枚'},
+  {key:'double',      label:'ダブルコンボ', cond:'同色2枚'},
+];
+const COLOR_ORDER = [
+  {key:'green',  label:'緑 シクリカル'},
+  {key:'red',    label:'赤 グロース'},
+  {key:'blue',   label:'青 ディフェンシブ'},
+  {key:'yellow', label:'黄 安全資産'},
+];
+
+let scorePanelOpen = false;
+
+function toggleScorePanel(){
+  scorePanelOpen = !scorePanelOpen;
+  const isTheme = G.event && G.event.key === 'theme';
+  const panel = document.getElementById('scorePanel');
+  panel.style.maxHeight = scorePanelOpen ? (isTheme ? '280px' : '180px') : '24px';
+}
+
+function updateScorePanel(){
+  if(!G.event) return;
+  const evKey = G.event.key;
+  const rs = ROLE_SCORES[evKey] || ROLE_SCORES.boom;
+  const cs = COLOR_SCORES[evKey] || COLOR_SCORES.boom;
+  const isTheme = evKey === 'theme';
+
+  // Event chip
+  const chip = document.getElementById('spEventChip');
+  chip.textContent = G.event.name;
+  chip.className = 'sp-event-chip ' + evKey;
+
+  // Preview bar: theme shows card bonuses, others show color bonuses
+  const preview = document.getElementById('spPreview');
+  if(isTheme && G.event.cardBonus){
+    preview.innerHTML = Object.entries(G.event.cardBonus).map(([name,v])=>
+      `<div class="sp-mini-score"><span class="sms-val pos" style="font-size:9px">${name}+${v}</span></div>`
+    ).join('');
+  } else {
+    preview.innerHTML = COLOR_ORDER.map(c=>{
+      const v = cs[c.key] || 0;
+      const cls = v>0?'pos':v<0?'neg':'';
+      const sign = v>0?'+':'';
+      return `<div class="sp-mini-score"><div class="sms-dot ${c.key}"></div><span class="sms-val ${cls}">${sign}${v}</span></div>`;
+    }).join('');
+  }
+
+  // Body
+  const body = document.getElementById('spBody');
+
+  // テーマイベント時は企業ボーナス列を追加
+  const themeBonusHTML = isTheme && G.event.cardBonus ? `
+    <div class="sp-col" style="grid-column:1/-1">
+      <div class="sp-col-title" style="color:#80ffb8">🏢 企業ボーナス（好景気の役・色スコアに加算）</div>
+      <div style="display:flex;flex-wrap:wrap;gap:4px 10px">
+        ${Object.entries(G.event.cardBonus).map(([name,v])=>`
+          <div class="sp-row" style="min-width:140px">
+            <span class="sp-role-name" style="font-size:10px">${name}</span>
+            <span class="sp-role-pts" style="color:#80ffb8">+${v}</span>
+          </div>`).join('')}
+      </div>
+    </div>` : '';
+
+  // Roles column
+  const rolesHTML = `
+    <div class="sp-col">
+      <div class="sp-col-title">🏆 役スコア</div>
+      ${ROLE_ORDER.map(r=>{
+        const pts = rs[r.key] ?? 0;
+        return `<div class="sp-row">
+          <span class="sp-role-name">${r.label}</span>
+          <span style="font-size:9px;color:var(--muted);margin-right:2px">${r.cond}</span>
+          <span class="sp-role-pts">${pts}</span>
+        </div>`;
+      }).join('')}
+    </div>`;
+
+  // Color bonuses column
+  const colorsHTML = `
+    <div class="sp-col">
+      <div class="sp-col-title">🎨 色ボーナス（/枚）</div>
+      ${COLOR_ORDER.map(c=>{
+        const v = cs[c.key] || 0;
+        const cls = v>0?'pos':v<0?'neg':'zero';
+        const sign = v>0?'+':'';
+        return `<div class="sp-color-row">
+          <div class="sp-color-dot ${c.key}"></div>
+          <span class="sp-color-name">${c.label}</span>
+          <span class="sp-color-pts ${cls}">${sign}${v}</span>
+        </div>`;
+      }).join('')}
+      <div class="sp-col-title" style="margin-top:6px">📊 色の序列</div>
+      <div class="sp-rank-bar" style="flex-wrap:nowrap;gap:3px">
+        ${COLOR_ORDER
+          .map(c=>({...c,v:cs[c.key]||0}))
+          .sort((a,b)=>b.v-a.v)
+          .map((c,i,arr)=>`<div class="sp-rank-item"><div class="sp-color-dot ${c.key}"></div></div>${i<arr.length-1?'<span class="sp-rank-arrow">›</span>':''}`)
+          .join('')}
+      </div>
+    </div>`;
+
+  body.innerHTML = rolesHTML + colorsHTML + themeBonusHTML;
+
+  // テーマ時は企業ボーナス行が増えるのでパネル高さを拡張
+  document.getElementById('scorePanel').style.setProperty(
+    'max-height', scorePanelOpen ? (isTheme ? '280px' : '180px') : '24px'
+  );
+}
+
+// ===================== BOOT =====================
+makeStars();
+</script>
+</body>
+</html>
