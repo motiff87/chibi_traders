@@ -863,7 +863,10 @@ html, body {
   <div class="game-header">
     <div class="hdr-round" id="hdrRound">ROUND 1 / 3</div>
     <div class="hdr-event" id="hdrEvent"><span class="ev-label">現在のイベント</span><span class="ev-name" id="eventName">—</span></div>
-    <button class="btn-help" onclick="showHelp()" title="ルールブック">📖</button>
+    <div style="display:flex;gap:4px;align-items:center">
+      <button class="btn-help" id="btnMute" onclick="toggleMute()" title="ミュート">🔊</button>
+      <button class="btn-help" onclick="showHelp()" title="ルールブック">📖</button>
+    </div>
   </div>
 
   <div class="phase-bar">
@@ -1326,6 +1329,7 @@ function startRound() {
 }
 
 function showRoundAnnounce(num, cb) {
+  SFX.fanfare();
   const el=document.getElementById('roundAnnounce');
   document.getElementById('raNum').textContent=num;
   document.getElementById('raSub').textContent = num===1?'スタート！':`ラウンド${num}開始！`;
@@ -1429,12 +1433,15 @@ function selectCard(idx){
   }
   if(G.selectedCards.has(idx)){
     G.selectedCards.delete(idx);
+    SFX.cardDeselect();
   } else {
     if(G.selectedCards.size>=MAX_SWAP_CARDS){
+      SFX.error();
       showToast(`1回の交換は最大${MAX_SWAP_CARDS}枚までです`);
       return;
     }
     G.selectedCards.add(idx);
+    SFX.cardSelect();
   }
   renderPlayerHand();
   updateTradeLabel();
@@ -1467,6 +1474,7 @@ function performTrade(){
     if(drawn) p.hand.splice(idx,0,drawn);
   });
   discarded.forEach(c=>animateTrade(c));
+  SFX.cardSwap();
   p.tradeCount++;           // 1回の交換として1カウント
   G.selectedCards.clear();
   updateUI();
@@ -1478,6 +1486,7 @@ function performTrade(){
 }
 
 function skipTrade(){
+  SFX.btnClick();
   setPhase(2);
 }
 
@@ -1494,6 +1503,7 @@ function animateTrade(card){
 }
 
 function openShowdown(){
+  SFX.roleConfirm();
   // Calculate and show result
   const p=G.players[0];
   const {role,roleScore,colorScore,total}=calcScore(p.hand,G.event.key,G.taxApplied);
@@ -1676,6 +1686,7 @@ function renderRsTotalBar(){
 }
 
 function nextRound(){
+  SFX.btnClick();
   document.getElementById('roundSummary').classList.add('hidden');
   if(G.round>=TOTAL_ROUNDS){
     showFinalResult();
@@ -1687,6 +1698,8 @@ function nextRound(){
 
 // ===================== FINAL RESULT =====================
 function showFinalResult(){
+  SFX.stopBGM();
+  setTimeout(()=>SFX.victory(), 300);
   const sorted=[...G.players].sort((a,b)=>b.totalScore-a.totalScore);
   const rc=document.getElementById('resultCards');
   rc.innerHTML='';
@@ -1750,6 +1763,7 @@ function executeActionCard(){
 
   // インサイダー情報は専用UIへ分岐（カードはまだ除去しない）
   if(id === 'insider'){
+    SFX.actionUse();
     openInsiderModal(handIdx);
     return;
   }
@@ -1758,6 +1772,7 @@ function executeActionCard(){
   p.hand.splice(handIdx, 1);
   G.discardPile.push(card);
   p.actionUsed = true;
+  SFX.actionUse();
 
   if(id==='extra_trade'){
     p.tradeCount = Math.max(0, p.tradeCount - 1);
@@ -2007,6 +2022,11 @@ function show(id){
   });
 }
 
+function toggleMute(){
+  const muted = SFX.toggleMute();
+  document.getElementById('btnMute').textContent = muted ? '🔇' : '🔊';
+}
+
 function showHelp(){document.getElementById('helpModal').classList.remove('hidden');}
 function hideHelp(){document.getElementById('helpModal').classList.add('hidden');}
 
@@ -2019,6 +2039,8 @@ function showToast(msg){
 }
 
 function backToStart(){
+  SFX.btnClick();
+  SFX.startBGM();
   show('start');
   document.getElementById('actionCardsRow').classList.add('hidden');
   document.getElementById('helpAdvanced').style.display='none';
@@ -2140,6 +2162,7 @@ function updateScorePanel(){
 
 // ===================== SPLASH =====================
 function goToStart(){
+  SFX.init(); SFX.resume(); SFX.startBGM(); SFX.btnClick();
   show('start');
 }
 
@@ -2291,6 +2314,7 @@ function showTutorial(mode){
 }
 
 function tutNext(){
+  SFX.btnClick();
   const slides = document.querySelectorAll('.tut-slide');
   const total = slides.length;
   if(_tutPage >= total-1){
@@ -2310,6 +2334,7 @@ function tutNext(){
 
 function tutPrev(){
   if(_tutPage <= 0) return;
+  SFX.btnClick();
   const slides = document.querySelectorAll('.tut-slide');
   slides[_tutPage].classList.remove('active');
   _tutPage--;
@@ -2329,6 +2354,265 @@ function updateTutButtons(total){
   document.getElementById('tutBtnNext').textContent =
     _tutPage >= total-1 ? '🎮 ゲームスタート！' : '次へ ▶';
 }
+
+// ===================== AUDIO ENGINE =====================
+const SFX = (() => {
+  let ctx = null;
+  let bgmNodes = {};
+  let bgmPlaying = false;
+  let masterGain = null;
+  let bgmGain = null;
+  let sfxGain = null;
+  let muted = false;
+
+  function init() {
+    if (ctx) return;
+    ctx = new (window.AudioContext || window.webkitAudioContext)();
+    masterGain = ctx.createGain(); masterGain.gain.value = 0.7;
+    bgmGain    = ctx.createGain(); bgmGain.gain.value    = 0.28;
+    sfxGain    = ctx.createGain(); sfxGain.gain.value    = 0.7;
+    bgmGain.connect(masterGain);
+    sfxGain.connect(masterGain);
+    masterGain.connect(ctx.destination);
+  }
+
+  function resume() {
+    if (ctx && ctx.state === 'suspended') ctx.resume();
+  }
+
+  // --- 基本ノード生成 ---
+  function osc(type, freq, startT, endT, gainVal=0.4, gainEnd=0) {
+    const o = ctx.createOscillator();
+    const g = ctx.createGain();
+    o.type = type; o.frequency.value = freq;
+    g.gain.setValueAtTime(gainVal, startT);
+    g.gain.exponentialRampToValueAtTime(Math.max(gainEnd, 0.0001), endT);
+    o.connect(g); g.connect(sfxGain);
+    o.start(startT); o.stop(endT + 0.01);
+    return { o, g };
+  }
+
+  function noise(startT, dur, gainVal=0.15) {
+    const buf = ctx.createBuffer(1, ctx.sampleRate * dur, ctx.sampleRate);
+    const d = buf.getChannelData(0);
+    for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+    const src = ctx.createBufferSource();
+    const g = ctx.createGain();
+    const flt = ctx.createBiquadFilter();
+    flt.type = 'bandpass'; flt.frequency.value = 800; flt.Q.value = 1;
+    src.buffer = buf;
+    g.gain.setValueAtTime(gainVal, startT);
+    g.gain.exponentialRampToValueAtTime(0.0001, startT + dur);
+    src.connect(flt); flt.connect(g); g.connect(sfxGain);
+    src.start(startT); src.stop(startT + dur + 0.01);
+  }
+
+  // --- BGM: アンビエント・シンセループ ---
+  function startBGM() {
+    if (bgmPlaying || muted) return;
+    init(); resume();
+    bgmPlaying = true;
+
+    // ベース音：低音ドローン
+    const bassFreqs = [55, 55, 82.5, 73.4]; // A1, A1, E2, D2
+    let bassStep = 0;
+    function playBass() {
+      if (!bgmPlaying) return;
+      const t = ctx.currentTime;
+      const freq = bassFreqs[bassStep % bassFreqs.length];
+      const o = ctx.createOscillator();
+      const g = ctx.createGain();
+      o.type = 'sawtooth'; o.frequency.value = freq;
+      const flt = ctx.createBiquadFilter();
+      flt.type = 'lowpass'; flt.frequency.value = 180;
+      g.gain.setValueAtTime(0, t);
+      g.gain.linearRampToValueAtTime(0.5, t + 0.05);
+      g.gain.setValueAtTime(0.5, t + 1.6);
+      g.gain.linearRampToValueAtTime(0, t + 2.0);
+      o.connect(flt); flt.connect(g); g.connect(bgmGain);
+      o.start(t); o.stop(t + 2.1);
+      bassStep++;
+      bgmNodes.bassTimer = setTimeout(playBass, 2000);
+    }
+    playBass();
+
+    // パッドコード：柔らかいコード感
+    const chords = [
+      [220, 275, 330],   // Am
+      [220, 275, 330],
+      [246.9, 311.1, 370],// Bm
+      [207.7, 261.6, 311.1], // G#m
+    ];
+    let chordStep = 0;
+    function playChord() {
+      if (!bgmPlaying) return;
+      const t = ctx.currentTime;
+      const chord = chords[chordStep % chords.length];
+      chord.forEach(freq => {
+        const o = ctx.createOscillator();
+        const g = ctx.createGain();
+        o.type = 'sine'; o.frequency.value = freq;
+        g.gain.setValueAtTime(0, t);
+        g.gain.linearRampToValueAtTime(0.12, t + 0.3);
+        g.gain.setValueAtTime(0.12, t + 3.2);
+        g.gain.linearRampToValueAtTime(0, t + 4.0);
+        o.connect(g); g.connect(bgmGain);
+        o.start(t); o.stop(t + 4.1);
+      });
+      chordStep++;
+      bgmNodes.chordTimer = setTimeout(playChord, 4000);
+    }
+    playChord();
+
+    // アルペジオ：高音きらきら
+    const arpNotes = [440, 550, 660, 880, 660, 550, 440, 330];
+    let arpStep = 0;
+    function playArp() {
+      if (!bgmPlaying) return;
+      const t = ctx.currentTime;
+      const freq = arpNotes[arpStep % arpNotes.length];
+      const o = ctx.createOscillator();
+      const g = ctx.createGain();
+      o.type = 'triangle'; o.frequency.value = freq;
+      g.gain.setValueAtTime(0.08, t);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + 0.25);
+      o.connect(g); g.connect(bgmGain);
+      o.start(t); o.stop(t + 0.3);
+      arpStep++;
+      bgmNodes.arpTimer = setTimeout(playArp, 250);
+    }
+    setTimeout(playArp, 500);
+  }
+
+  function stopBGM() {
+    bgmPlaying = false;
+    clearTimeout(bgmNodes.bassTimer);
+    clearTimeout(bgmNodes.chordTimer);
+    clearTimeout(bgmNodes.arpTimer);
+  }
+
+  // --- SE: ボタンクリック ---
+  function btnClick() {
+    if (muted) return; init(); resume();
+    const t = ctx.currentTime;
+    osc('square', 880, t, t+0.08, 0.15, 0.0001);
+    osc('square', 1100, t+0.05, t+0.12, 0.1, 0.0001);
+  }
+
+  // --- SE: カード選択（チン） ---
+  function cardSelect() {
+    if (muted) return; init(); resume();
+    const t = ctx.currentTime;
+    osc('sine', 1320, t, t+0.18, 0.25, 0.0001);
+    osc('sine', 1760, t+0.02, t+0.14, 0.12, 0.0001);
+  }
+
+  // --- SE: カード選択解除 ---
+  function cardDeselect() {
+    if (muted) return; init(); resume();
+    const t = ctx.currentTime;
+    osc('sine', 880, t, t+0.12, 0.15, 0.0001);
+  }
+
+  // --- SE: カード交換（シュッ） ---
+  function cardSwap() {
+    if (muted) return; init(); resume();
+    const t = ctx.currentTime;
+    noise(t, 0.12, 0.2);
+    osc('sine', 660, t, t+0.15, 0.18, 0.0001);
+    osc('sine', 990, t+0.05, t+0.18, 0.12, 0.0001);
+  }
+
+  // --- SE: ファンファーレ（ラウンド開始） ---
+  function fanfare() {
+    if (muted) return; init(); resume();
+    const t = ctx.currentTime;
+    // メロディ: ソ→ド→ミ→ソ（上昇）
+    const melody = [
+      [392, 0,    0.12],
+      [523, 0.13, 0.25],
+      [659, 0.26, 0.38],
+      [784, 0.39, 0.65],
+    ];
+    melody.forEach(([freq, st, en]) => {
+      osc('square', freq,   t+st, t+en, 0.25, 0.0001);
+      osc('sawtooth', freq*2, t+st, t+en, 0.08, 0.0001);
+    });
+    // ハーモニー
+    const harmony = [
+      [330, 0.26, 0.65],
+      [523, 0.39, 0.65],
+    ];
+    harmony.forEach(([freq, st, en]) => {
+      osc('sine', freq, t+st, t+en, 0.12, 0.0001);
+    });
+    // 打楽器的ノイズ
+    noise(t, 0.08, 0.3);
+    noise(t+0.39, 0.15, 0.35);
+  }
+
+  // --- SE: 役確定（キラキラ） ---
+  function roleConfirm() {
+    if (muted) return; init(); resume();
+    const t = ctx.currentTime;
+    [523, 659, 784, 1047].forEach((freq, i) => {
+      osc('sine',     freq,   t+i*0.07, t+i*0.07+0.3, 0.2, 0.0001);
+      osc('triangle', freq*2, t+i*0.07, t+i*0.07+0.18, 0.08, 0.0001);
+    });
+  }
+
+  // --- SE: 勝利（豪華） ---
+  function victory() {
+    if (muted) return; init(); resume();
+    const t = ctx.currentTime;
+    const notes = [523,659,784,659,784,1047];
+    notes.forEach((freq,i) => {
+      const st = t + i*0.12;
+      osc('square',   freq,   st, st+0.2, 0.2, 0.0001);
+      osc('sine',     freq*2, st, st+0.18, 0.1, 0.0001);
+    });
+    noise(t, 0.1, 0.25);
+    noise(t+0.6, 0.12, 0.3);
+  }
+
+  // --- SE: アクションカード使用 ---
+  function actionUse() {
+    if (muted) return; init(); resume();
+    const t = ctx.currentTime;
+    // 魔法的な上昇音
+    for (let i=0; i<6; i++) {
+      const freq = 400 * Math.pow(1.25, i);
+      osc('sawtooth', freq, t+i*0.06, t+i*0.06+0.15, 0.18*(1-i*0.1), 0.0001);
+    }
+    noise(t, 0.1, 0.15);
+  }
+
+  // --- SE: エラー（ブッ） ---
+  function error() {
+    if (muted) return; init(); resume();
+    const t = ctx.currentTime;
+    osc('sawtooth', 150, t, t+0.15, 0.3, 0.0001);
+    osc('sawtooth', 120, t+0.08, t+0.22, 0.2, 0.0001);
+  }
+
+  // --- ミュートトグル ---
+  function toggleMute() {
+    muted = !muted;
+    if (muted) {
+      stopBGM();
+      if (masterGain) masterGain.gain.value = 0;
+    } else {
+      if (masterGain) masterGain.gain.value = 0.7;
+      startBGM();
+    }
+    return muted;
+  }
+
+  return { init, resume, startBGM, stopBGM,
+    btnClick, cardSelect, cardDeselect, cardSwap,
+    fanfare, roleConfirm, victory, actionUse, error,
+    toggleMute, isMuted: () => muted };
+})();
 
 // ===================== BOOT =====================
 makeStars();
