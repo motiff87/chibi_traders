@@ -3,7 +3,7 @@
 AIを活用して開発した、手軽に楽しめる金融・株式トレーディング体験カードゲームです。
 GitHub Pagesにて本編を公開しています。
 
-👉 [ゲームをプレイする（ここにGitHub PagesのURLを貼る）]
+👉 [https://motiff87.github.io/chibi_traders/]
 
 ---
 
@@ -11,7 +11,7 @@ GitHub Pagesにて本編を公開しています。
 「ちびトレーダーズ」は、限られたリソースの中でトレーディングの基本やリスク管理の視点を直感的に学べるように設計されたゲームです。
 開発の裏側や、AI（LLM）を活用した「バイブスコーディング（Vibe Coding）」のプロセスについては、Noteの連載にて詳しく発信しています。
 
-👉 [Noteの制作日記を読む（ここにあなたのNoteのURLを貼る）]
+👉 [(https://note.com/ecomotif/n/n2419d5b69b55)]
 
 ---
 
@@ -35,7 +35,7 @@ GitHub Pagesにて本編を公開しています。
 
 ## 🛠️ 開発環境 / クレジット
 * **企画・開発:** [もちふ]
-* **開発協力:** AIアシスタント（Chat-GPT / Gemini / Claude LLM）
+* **開発協力:** AIアシスタント（ChatGPT / Gemini / Claude LLM）
 
 ---
 © 2026 [もちふ]. All rights reserved.
